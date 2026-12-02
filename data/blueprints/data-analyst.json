@@ -1,0 +1,59 @@
+{
+  "id": "data-analyst",
+  "name": "Data Analyst",
+  "family": "data",
+  "summary": "Turns messy operational tables into verified metrics, clear visualizations, and grounded business recommendations using SQL, Python, and spreadsheets.",
+  "dayInTheLife": [
+    "Write SQL joins and window queries to pull clean cohort, funnel, or revenue tables from relational databases.",
+    "Clean missing values and outliers in Pandas or spreadsheets, then test hypotheses with summary statistics.",
+    "Build clear charts and concise executive notes that answer 'what changed and what should we do next?'."
+  ],
+  "typicalTitles": ["Data Analyst Intern", "Junior Business Analyst", "Product Analyst Intern", "Analytics Engineer Trainee"],
+  "searchKeywords": ["data analyst", "sql", "python", "pandas", "excel", "analytics"],
+  "skills": [
+    { "skillId": "sql", "name": "SQL", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 18, "resources": ["res-sqlbolt", "res-kaggle-learn"] },
+    { "skillId": "excel-sheets", "name": "Spreadsheets (Excel/Sheets)", "category": "core", "weight": 4, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 12, "resources": ["res-sheets-support"] },
+    { "skillId": "python", "name": "Python", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 16, "resources": ["res-python-tutorial"] },
+    { "skillId": "pandas", "name": "Pandas & Data Wrangling", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["python"], "estHoursToRequired": 16, "resources": ["res-pandas-intro", "res-kaggle-learn"] },
+    { "skillId": "statistics", "name": "Applied Statistics", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 18, "resources": ["res-khan-stats"] },
+    { "skillId": "data-viz", "name": "Data Visualization", "category": "core", "weight": 4, "requiredLevel": 3, "prerequisites": ["excel-sheets"], "estHoursToRequired": 12, "resources": ["res-kaggle-learn"] },
+    { "skillId": "postgresql", "name": "PostgreSQL", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["sql"], "estHoursToRequired": 10, "resources": ["res-pg-tutorial"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "supporting", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 4, "resources": ["res-git-book"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["python"], "estHoursToRequired": 5, "resources": ["res-mdn-http"] },
+    { "skillId": "machine-learning", "name": "Supervised ML & Scikit-learn", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["pandas", "statistics"], "estHoursToRequired": 14, "resources": ["res-sklearn-start"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "bonus", "weight": 1, "requiredLevel": 1, "prerequisites": ["python"], "estHoursToRequired": 5, "resources": ["res-vitest-guide"] },
+    { "skillId": "ui-design", "name": "UI Layout & Design Systems", "category": "bonus", "weight": 1, "requiredLevel": 1, "prerequisites": ["data-viz"], "estHoursToRequired": 4, "resources": ["res-figma-learn"] }
+  ],
+  "projectIdeas": [
+    { "title": "Indian E-Commerce Delivery Delay Analysis", "summary": "SQL + Pandas teardown identifying bottleneck cities, seasonal spikes, and SLA breach causes.", "skillIds": ["sql", "pandas", "data-viz", "statistics"], "estHours": 14 },
+    { "title": "SaaS Onboarding Funnel & Cohort Retention Report", "summary": "Cohort retention matrix in SQL/Sheets with drop-off diagnostics and actionable hypotheses.", "skillIds": ["sql", "excel-sheets", "statistics", "data-viz"], "estHours": 12 },
+    { "title": "Automated CSV Quality & Anomaly Auditor", "summary": "Python + Pandas script flagging duplicate keys, schema drift, and outlier distributions.", "skillIds": ["python", "pandas", "git"], "estHours": 14 }
+  ],
+  "tasteTest": {
+    "id": "taste-data-analyst",
+    "title": "Interpret a Messy Weekly Funnel Table",
+    "durationMinutes": 8,
+    "instructions": "Examine the 4-week student signup funnel table below. Write 3 concrete findings supported by numbers from the table, flag 1 potential data-quality or confounding trap, and suggest 1 next query to verify it.",
+    "artifactPrompt": "Provide: (1) Three numbered findings with exact percentages/deltas from the table, (2) one caveat/trap, and (3) one follow-up question or SQL cut.",
+    "contextSnippet": "Week | Visitors | Signups | Verified_Email | First_Proof | Mobile_Share\nW1   | 4,000    | 800     | 600            | 180         | 45%\nW2   | 4,200    | 840     | 630            | 189         | 46%\nW3   | 9,500    | 1,900   | 760            | 190         | 82%\nW4   | 5,000    | 1,000   | 750            | 240         | 48%",
+    "rubric": [
+      { "criterion": "Quantitative accuracy", "maxScore": 4, "description": "Computes conversion rates (e.g., W3 signup->verified dropped from 75% to 40%, while visitor->signup stayed 20%)." },
+      { "criterion": "Root-cause signal", "maxScore": 3, "description": "Notices W3 mobile share jumped to 82% alongside email verification drop (possible mobile UX or bot/ad traffic spike)." },
+      { "criterion": "Follow-up rigor", "maxScore": 3, "description": "Proposes slicing W3 by traffic source / device / acquisition channel or checking verification bounce logs." }
+    ]
+  },
+  "interviewTopics": [
+    "INNER vs LEFT JOIN and duplicate row traps",
+    "WHERE vs HAVING clause execution order",
+    "Window functions: ROW_NUMBER, RANK, LAG",
+    "Mean vs median under skewed distributions",
+    "Correlation vs causation with real examples",
+    "Handling missing values and outliers honestly",
+    "A/B test sample size, p-value, and novelty bias",
+    "Simpson's paradox in aggregated metrics",
+    "Designing north-star vs guardrail metrics",
+    "Choosing bar, line, scatter, or box plots",
+    "Data cleaning workflow in Pandas",
+    "Explaining technical findings to non-technical stakeholders"
+  ]
+}

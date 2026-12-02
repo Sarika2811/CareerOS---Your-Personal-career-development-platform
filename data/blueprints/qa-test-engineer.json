@@ -1,0 +1,45 @@
+{
+  "id": "qa-test-engineer",
+  "name": "QA / Test Engineer",
+  "family": "qa",
+  "summary": "Prevents regressions by designing edge-case test plans, writing automated end-to-end suites, and filing crisp reproducible bug reports.",
+  "dayInTheLife": [
+    "Write test matrices covering happy paths, boundary values, slow networks, and permission checks.",
+    "Automate critical browser journeys in Playwright and API contract checks in Vitest.",
+    "Reproduce user-reported failures cleanly with exact steps, expected vs actual output, and console/network logs."
+  ],
+  "typicalTitles": ["QA Engineer Intern", "SDET Intern", "Test Automation Trainee"],
+  "searchKeywords": ["qa engineer", "sdet", "playwright", "testing", "automation"],
+  "skills": [
+    { "skillId": "qa-automation", "name": "QA Test Design & Bug Reports", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 14, "resources": ["res-playwright-docs"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["qa-automation"], "estHoursToRequired": 18, "resources": ["res-vitest-guide", "res-playwright-docs"] },
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 14, "resources": ["res-mdn-js"] },
+    { "skillId": "typescript", "name": "TypeScript", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 10, "resources": ["res-ts-handbook"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 8, "resources": ["res-mdn-http"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-git-book"] },
+    { "skillId": "ci-cd", "name": "CI/CD Pipelines", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["git", "testing"], "estHoursToRequired": 8, "resources": ["res-gh-actions"] },
+    { "skillId": "accessibility", "name": "Web Accessibility (a11y)", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["qa-automation"], "estHoursToRequired": 8, "resources": ["res-webdev-a11y"] },
+    { "skillId": "sql", "name": "SQL", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 8, "resources": ["res-sqlbolt"] },
+    { "skillId": "python", "name": "Python", "category": "bonus", "weight": 2, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 10, "resources": ["res-python-tutorial"] },
+    { "skillId": "linux-cli", "name": "Linux & Shell CLI", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-linux-journey"] }
+  ],
+  "projectIdeas": [
+    { "title": "E2E Playwright + Axe Suite for an Open Web App", "summary": "Automated user journeys across mobile and desktop viewports with accessibility assertions.", "skillIds": ["testing", "qa-automation", "accessibility", "ci-cd"], "estHours": 14 },
+    { "title": "REST API Contract & Edge-Case Fuzz Suite", "summary": "Automated schema, boundary, rate-limit, and malformed-input tests against a public/local API.", "skillIds": ["http-apis", "testing", "typescript"], "estHours": 12 },
+    { "title": "Bug Triage & Regression Matrix Playbook", "summary": "Structured test plan and reproducible issue reports for a real open-source project.", "skillIds": ["qa-automation", "git"], "estHours": 10 }
+  ],
+  "interviewTopics": [
+    "Test pyramid: unit, integration, and E2E roles",
+    "Boundary value analysis and equivalence partitioning",
+    "Writing flaky-free Playwright selectors and waits",
+    "Mocking network responses vs real integration tests",
+    "Anatomy of an actionable bug report",
+    "Testing REST APIs: status codes and schema contracts",
+    "Running automated test suites in GitHub Actions",
+    "Regression vs smoke vs sanity testing",
+    "Automated accessibility audits with axe-core",
+    "Verifying database state with SQL after UI actions",
+    "Testing offline, timeout, and 429 rate-limit states",
+    "Prioritizing test coverage when release time is short"
+  ]
+}

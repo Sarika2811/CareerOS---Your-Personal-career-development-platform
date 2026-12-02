@@ -1,0 +1,62 @@
+{
+  "id": "backend-developer",
+  "name": "Backend Developer",
+  "family": "backend",
+  "summary": "Designs reliable APIs, data models, authentication flows, and server-side services that keep applications fast, secure, and consistent.",
+  "dayInTheLife": [
+    "Design REST API contracts, validate incoming payloads, and write database queries with proper indexes.",
+    "Implement authentication, rate limiting, and structured error handling so client apps never fail silently.",
+    "Debug latency bottlenecks, write automated integration tests, and containerize services for predictable deploys."
+  ],
+  "typicalTitles": ["Backend Developer Intern", "Junior Backend Engineer", "Node.js / Python API Developer", "Software Engineer (Backend)"],
+  "searchKeywords": ["backend", "node.js", "python", "sql", "postgresql", "rest api"],
+  "skills": [
+    { "skillId": "python", "name": "Python", "category": "core", "weight": 4, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 20, "resources": ["res-python-tutorial"] },
+    { "skillId": "nodejs", "name": "Node.js & Express", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["javascript"], "estHoursToRequired": 20, "resources": ["res-nodejs-learn"] },
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 14, "resources": ["res-mdn-js"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 12, "resources": ["res-mdn-http"] },
+    { "skillId": "sql", "name": "SQL", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 14, "resources": ["res-sqlbolt"] },
+    { "skillId": "postgresql", "name": "PostgreSQL", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["sql"], "estHoursToRequired": 12, "resources": ["res-pg-tutorial"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-git-book"] },
+    { "skillId": "auth-security", "name": "Auth & Web Security", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["http-apis"], "estHoursToRequired": 10, "resources": ["res-owasp-top10"] },
+    { "skillId": "data-structures", "name": "Data Structures & Algorithms", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["python"], "estHoursToRequired": 20, "resources": ["res-dsa-cp"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["http-apis"], "estHoursToRequired": 10, "resources": ["res-vitest-guide"] },
+    { "skillId": "linux-cli", "name": "Linux & Shell CLI", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 8, "resources": ["res-linux-journey"] },
+    { "skillId": "docker", "name": "Docker & Containers", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["linux-cli"], "estHoursToRequired": 10, "resources": ["res-docker-getstarted"] },
+    { "skillId": "system-design", "name": "Backend System Basics", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["http-apis", "postgresql"], "estHoursToRequired": 12, "resources": ["res-system-primer"] },
+    { "skillId": "typescript", "name": "TypeScript", "category": "bonus", "weight": 2, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 10, "resources": ["res-ts-handbook"] },
+    { "skillId": "ci-cd", "name": "CI/CD Pipelines", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["git"], "estHoursToRequired": 5, "resources": ["res-gh-actions"] }
+  ],
+  "projectIdeas": [
+    { "title": "Rate-Limited URL Shortener API", "summary": "REST service with PostgreSQL persistence, collision-free codes, expiry, and integration tests.", "skillIds": ["nodejs", "http-apis", "postgresql", "testing"], "estHours": 16 },
+    { "title": "Campus Library Inventory & Auth API", "summary": "Role-based JWT auth, parameterized SQL queries, input validation, and Docker Compose setup.", "skillIds": ["python", "sql", "auth-security", "docker"], "estHours": 20 },
+    { "title": "Webhook Ingestion & Retry Worker", "summary": "Idempotent event receiver with signature verification, dead-letter tracking, and health endpoint.", "skillIds": ["http-apis", "system-design", "auth-security", "testing"], "estHours": 18 }
+  ],
+  "tasteTest": {
+    "id": "taste-backend",
+    "title": "Spot Reliability & Security Flaws in an API Handler",
+    "durationMinutes": 8,
+    "instructions": "Inspect this pseudo-Express route handler for transferring wallet points. Identify at least 3 backend flaws (security, concurrency/data integrity, or error handling) and explain how you would fix them.",
+    "artifactPrompt": "List the 3+ flaws you found, why each can fail in production, and the concrete fix for each.",
+    "contextSnippet": "app.post('/transfer', async (req, res) => {\n  const { fromId, toId, amount } = req.body;\n  const sender = await db.query(`SELECT * FROM users WHERE id = ${fromId}`);\n  if (sender.balance >= amount) {\n    await db.query(`UPDATE users SET balance = balance - ${amount} WHERE id = ${fromId}`);\n    await db.query(`UPDATE users SET balance = balance + ${amount} WHERE id = ${toId}`);\n    res.json({ ok: true });\n  }\n  res.json({ ok: false });\n});",
+    "rubric": [
+      { "criterion": "SQL injection & validation", "maxScore": 4, "description": "Catches string interpolation SQLi, missing positive integer check on amount, and missing auth check." },
+      { "criterion": "Atomicity & concurrency", "maxScore": 3, "description": "Identifies missing database transaction / race condition allowing double-spend." },
+      { "criterion": "HTTP semantics & control flow", "maxScore": 3, "description": "Spots double res.json() call after if-block, missing try/catch, and missing 4xx status codes." }
+    ]
+  },
+  "interviewTopics": [
+    "RESTful API design and idempotency",
+    "SQL injection prevention and parameterized queries",
+    "Database transactions and ACID properties",
+    "B-Tree indexes and EXPLAIN query plans",
+    "Authentication: sessions vs JWT trade-offs",
+    "Password hashing (bcrypt/Argon2) vs encryption",
+    "Rate limiting algorithms and 429 headers",
+    "N+1 query problem and batching",
+    "Caching strategies and cache invalidation",
+    "Graceful error handling and structured logging",
+    "Docker containers vs virtual machines",
+    "Hash maps, queues, and time-complexity trade-offs"
+  ]
+}

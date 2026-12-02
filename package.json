@@ -1,0 +1,50 @@
+{
+  "name": "careeros",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CareerOS — An AI-powered career operating system for students. Your career, with receipts.",
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/unit/engines.test.ts tests/unit/ai-contract.test.ts",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:live-ai": "node scripts/test-live-ai.mjs",
+    "validate:data": "tsx scripts/validate-data.ts",
+    "check:links": "node scripts/check-links.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "1.46.0",
+    "@hookform/resolvers": "5.0.1",
+    "dexie": "4.0.11",
+    "dexie-react-hooks": "1.1.7",
+    "framer-motion": "12.6.3",
+    "lucide-react": "0.487.0",
+    "next": "15.5.29",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-hook-form": "7.55.0",
+    "react-markdown": "9.0.3",
+    "zod": "3.24.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.10.2",
+    "@eslint/eslintrc": "3.3.1",
+    "@playwright/test": "1.51.1",
+    "@types/node": "20.17.30",
+    "@types/react": "19.0.10",
+    "@types/react-dom": "19.0.4",
+    "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "10.4.21",
+    "eslint": "9.23.0",
+    "eslint-config-next": "15.5.29",
+    "postcss": "8.4.49",
+    "tailwindcss": "3.4.17",
+    "tsx": "4.19.3",
+    "typescript": "5.8.2",
+    "vitest": "3.1.1"
+  }
+}

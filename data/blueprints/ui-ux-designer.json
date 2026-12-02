@@ -1,0 +1,44 @@
+{
+  "id": "ui-ux-designer",
+  "name": "UI/UX Designer",
+  "family": "design",
+  "summary": "Researches user friction, structures information clearly, and crafts accessible, consistent interfaces and interactive prototypes.",
+  "dayInTheLife": [
+    "Map user flows, sketch low-fidelity wireframes, and test assumptions with peers before polishing pixels.",
+    "Build reusable component tokens, typography scales, and responsive frames in Figma.",
+    "Write clear design rationale, verify WCAG contrast and empty/error states, and collaborate with frontend engineers."
+  ],
+  "typicalTitles": ["UI/UX Design Intern", "Product Design Intern", "Junior UX Designer"],
+  "searchKeywords": ["ui/ux", "product designer", "figma", "ux research", "design system"],
+  "skills": [
+    { "skillId": "ui-design", "name": "UI Layout & Design Systems", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 22, "resources": ["res-figma-learn"] },
+    { "skillId": "accessibility", "name": "Web Accessibility (a11y)", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["ui-design"], "estHoursToRequired": 12, "resources": ["res-webdev-a11y"] },
+    { "skillId": "html-css", "name": "HTML & Semantic CSS", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 12, "resources": ["res-mdn-html", "res-webdev-css"] },
+    { "skillId": "data-viz", "name": "Data Visualization", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["ui-design"], "estHoursToRequired": 8, "resources": ["res-kaggle-learn"] },
+    { "skillId": "tailwind", "name": "Tailwind CSS", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["html-css"], "estHoursToRequired": 6, "resources": ["res-tailwind-docs"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 4, "resources": ["res-git-book"] },
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["html-css"], "estHoursToRequired": 10, "resources": ["res-mdn-js"] },
+    { "skillId": "react", "name": "React", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["javascript"], "estHoursToRequired": 10, "resources": ["res-react-learn"] },
+    { "skillId": "statistics", "name": "Applied Statistics", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-khan-stats"] },
+    { "skillId": "qa-automation", "name": "QA Test Design & Bug Reports", "category": "supporting", "weight": 2, "requiredLevel": 1, "prerequisites": ["ui-design"], "estHoursToRequired": 6, "resources": ["res-playwright-docs"] }
+  ],
+  "projectIdeas": [
+    { "title": "College Timetable & Exam Clash Redesign", "summary": "Before/after UX case study from 5 student interviews to clickable mobile prototype.", "skillIds": ["ui-design", "accessibility"], "estHours": 14 },
+    { "title": "Accessible Field-Journal Design System", "summary": "Tokenized color, type scale, focus states, and coded HTML/CSS component reference.", "skillIds": ["ui-design", "html-css", "tailwind", "accessibility"], "estHours": 16 },
+    { "title": "Clinic Appointment Booking Flow", "summary": "Multi-step form UX handling edge cases, errors, and low-literacy clarity.", "skillIds": ["ui-design", "accessibility", "qa-automation"], "estHours": 12 }
+  ],
+  "interviewTopics": [
+    "Information architecture and user flow mapping",
+    "Visual hierarchy: type scale, spacing, and contrast",
+    "WCAG AA contrast and keyboard focus states",
+    "Designing empty, loading, and error states",
+    "Form usability and inline validation patterns",
+    "Mobile-first responsive breakpoints",
+    "Conducting unbiased 5-user usability tests",
+    "Design tokens and developer handoff",
+    "Trade-offs between consistency and custom layouts",
+    "Avoiding dark patterns in onboarding and pricing",
+    "Measuring task completion vs vanity metrics",
+    "Critiquing an existing app screen constructively"
+  ]
+}

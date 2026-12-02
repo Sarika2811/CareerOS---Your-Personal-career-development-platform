@@ -1,0 +1,46 @@
+{
+  "id": "cloud-devops-engineer",
+  "name": "Cloud / DevOps Engineer",
+  "family": "cloud",
+  "summary": "Automates builds, containers, deployments, and reliable infrastructure so teams ship software safely and observe issues fast.",
+  "dayInTheLife": [
+    "Write Dockerfiles, GitHub Actions CI/CD workflows, and environment checks to keep builds reproducible.",
+    "Troubleshoot Linux server permissions, DNS routing, port bindings, and container logs.",
+    "Manage cloud storage, secrets, health checks, and automated rollback safeguards."
+  ],
+  "typicalTitles": ["DevOps Intern", "Cloud Engineer Intern", "Site Reliability Trainee"],
+  "searchKeywords": ["devops", "cloud", "docker", "linux", "ci/cd", "aws"],
+  "skills": [
+    { "skillId": "linux-cli", "name": "Linux & Shell CLI", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 18, "resources": ["res-linux-journey"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 4, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 8, "resources": ["res-git-book", "res-github-skills"] },
+    { "skillId": "docker", "name": "Docker & Containers", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["linux-cli"], "estHoursToRequired": 16, "resources": ["res-docker-getstarted"] },
+    { "skillId": "ci-cd", "name": "CI/CD Pipelines", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["git"], "estHoursToRequired": 14, "resources": ["res-gh-actions"] },
+    { "skillId": "networking", "name": "Computer Networking", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["linux-cli"], "estHoursToRequired": 12, "resources": ["res-mdn-http"] },
+    { "skillId": "cloud-basics", "name": "Cloud Fundamentals", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["networking"], "estHoursToRequired": 16, "resources": ["res-system-primer"] },
+    { "skillId": "python", "name": "Python", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["linux-cli"], "estHoursToRequired": 12, "resources": ["res-python-tutorial"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["networking"], "estHoursToRequired": 8, "resources": ["res-mdn-http"] },
+    { "skillId": "auth-security", "name": "Auth & Web Security", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["networking"], "estHoursToRequired": 8, "resources": ["res-owasp-top10"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["ci-cd"], "estHoursToRequired": 8, "resources": ["res-vitest-guide"] },
+    { "skillId": "postgresql", "name": "PostgreSQL", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["linux-cli"], "estHoursToRequired": 6, "resources": ["res-pg-tutorial"] },
+    { "skillId": "system-design", "name": "Backend System Basics", "category": "bonus", "weight": 3, "requiredLevel": 2, "prerequisites": ["cloud-basics"], "estHoursToRequired": 10, "resources": ["res-system-primer"] }
+  ],
+  "projectIdeas": [
+    { "title": "Multi-Container Web + Postgres Docker Stack", "summary": "Docker Compose setup with healthchecks, non-root user, volume persistence, and Makefile.", "skillIds": ["docker", "linux-cli", "postgresql"], "estHours": 14 },
+    { "title": "Zero-Warning GitHub Actions CI Pipeline", "summary": "Automated lint, typecheck, test, Docker build, and artifact upload workflow for an open repo.", "skillIds": ["ci-cd", "git", "testing"], "estHours": 12 },
+    { "title": "Service Health & Latency Probe CLI", "summary": "Python CLI checking TLS expiry, HTTP status codes, and DNS resolution with JSON output.", "skillIds": ["python", "networking", "linux-cli"], "estHours": 12 }
+  ],
+  "interviewTopics": [
+    "Linux file permissions, processes, and systemd",
+    "Docker image layers and multi-stage builds",
+    "DNS resolution, TCP handshakes, and TLS",
+    "CI/CD pipeline stages and secret management",
+    "Health checks vs readiness probes",
+    "Reverse proxies and load balancing basics",
+    "Immutable infrastructure vs manual SSH edits",
+    "Logs, metrics, and tracing differences",
+    "Handling environment config across staging/prod",
+    "Zero-downtime deployment strategies",
+    "Least-privilege IAM principles",
+    "Post-incident blameless reviews"
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "cybersecurity-analyst",
+  "name": "Cybersecurity Analyst",
+  "family": "security",
+  "summary": "Protects applications and networks by inspecting logs, spotting misconfigurations, testing common vulnerabilities, and writing clear incident notes.",
+  "dayInTheLife": [
+    "Review authentication and web access logs to separate benign traffic spikes from suspicious probes.",
+    "Test web APIs and Linux hosts for OWASP Top 10 weaknesses, weak permissions, and exposed secrets.",
+    "Write clear remediation reports with reproducible evidence and verify patches with developers."
+  ],
+  "typicalTitles": ["Cybersecurity Intern", "SOC Analyst Trainee", "Junior Security Analyst", "AppSec Intern"],
+  "searchKeywords": ["cybersecurity", "soc analyst", "security", "owasp", "networking", "linux"],
+  "skills": [
+    { "skillId": "networking", "name": "Computer Networking", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 18, "resources": ["res-mdn-http"] },
+    { "skillId": "linux-cli", "name": "Linux & Shell CLI", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 16, "resources": ["res-linux-journey"] },
+    { "skillId": "auth-security", "name": "Auth & Web Security", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["networking"], "estHoursToRequired": 18, "resources": ["res-owasp-top10"] },
+    { "skillId": "security-ops", "name": "Log Analysis & Threat Triage", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["linux-cli", "networking"], "estHoursToRequired": 18, "resources": ["res-owasp-top10"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["networking"], "estHoursToRequired": 10, "resources": ["res-mdn-http"] },
+    { "skillId": "python", "name": "Python", "category": "supporting", "weight": 4, "requiredLevel": 2, "prerequisites": ["linux-cli"], "estHoursToRequired": 14, "resources": ["res-python-tutorial"] },
+    { "skillId": "sql", "name": "SQL", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 8, "resources": ["res-sqlbolt"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "supporting", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 4, "resources": ["res-git-book"] },
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "bonus", "weight": 2, "requiredLevel": 2, "prerequisites": ["http-apis"], "estHoursToRequired": 10, "resources": ["res-mdn-js"] },
+    { "skillId": "docker", "name": "Docker & Containers", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["linux-cli"], "estHoursToRequired": 6, "resources": ["res-docker-getstarted"] },
+    { "skillId": "cloud-basics", "name": "Cloud Fundamentals", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["networking"], "estHoursToRequired": 8, "resources": ["res-system-primer"] }
+  ],
+  "projectIdeas": [
+    { "title": "SSH & Web Access Log Anomaly Parser", "summary": "Python CLI that flags brute-force bursts, suspicious paths, and strange user-agents from raw logs.", "skillIds": ["python", "linux-cli", "security-ops"], "estHours": 14 },
+    { "title": "OWASP Top 10 Lab Writeup Portfolio", "summary": "Documented local reproduction and patched code diffs for XSS, SQLi, and broken access control.", "skillIds": ["auth-security", "http-apis", "sql"], "estHours": 16 },
+    { "title": "HTTP Security Header & TLS Auditor", "summary": "Script verifying CSP, HSTS, X-Content-Type-Options, and cookie flags on local test servers.", "skillIds": ["networking", "http-apis", "python"], "estHours": 10 }
+  ],
+  "tasteTest": {
+    "id": "taste-security",
+    "title": "Triage a Suspicious Web Access Log",
+    "durationMinutes": 8,
+    "instructions": "Review the 6 access log lines below. Identify the suspicious activity, explain what attack pattern it resembles, and state 2 immediate defensive steps.",
+    "artifactPrompt": "Name the suspicious IP/requests, the attack type, and 2 concrete defenses.",
+    "contextSnippet": "10.0.0.5  GET /index.html 200\n203.0.113.42 POST /api/login 401 (user=admin)\n203.0.113.42 POST /api/login 401 (user=admin)\n203.0.113.42 POST /api/login 200 (user=admin)\n203.0.113.42 GET /api/export?id=1%20OR%201=1 500\n10.0.0.9  GET /health 200",
+    "rubric": [
+      { "criterion": "Threat identification", "maxScore": 4, "description": "Flags 203.0.113.42 for credential stuffing/brute-force ending in 200, plus SQL injection probe (?id=1 OR 1=1)." },
+      { "criterion": "Impact assessment", "maxScore": 3, "description": "Notes admin login succeeded after 401s (compromised session) and 500 error signals unhandled query error." },
+      { "criterion": "Mitigations", "maxScore": 3, "description": "Proposes rate limiting/lockout on /api/login, revoking admin session, and parameterized SQL queries." }
+    ]
+  },
+  "interviewTopics": [
+    "CIA triad (Confidentiality, Integrity, Availability)",
+    "SQL injection and parameterized queries",
+    "Stored vs reflected XSS and CSP",
+    "Broken Object Level Authorization (IDOR)",
+    "TCP 3-way handshake, DNS, and HTTPS/TLS",
+    "Password hashing with salt vs encryption",
+    "Least privilege and role-based access control",
+    "Brute-force vs credential stuffing defenses",
+    "Incident response lifecycle phases",
+    "Reading Linux auth logs and netstat/ss",
+    "SSRF risks when fetching user-supplied URLs",
+    "Responsible vulnerability disclosure etiquette"
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "id": "frontend-developer",
+  "name": "Frontend Developer",
+  "family": "frontend",
+  "summary": "Builds accessible, responsive web interfaces that turn designs and APIs into fast, reliable user experiences in the browser.",
+  "dayInTheLife": [
+    "Translate Figma wireframes or product specs into semantic HTML, CSS, and React/TypeScript components.",
+    "Connect UI views to REST APIs, handle loading/empty/error states cleanly, and debug browser layout issues.",
+    "Write unit and UI tests, verify keyboard accessibility, and review pull requests with backend and design peers."
+  ],
+  "typicalTitles": ["Frontend Developer Intern", "Junior Frontend Engineer", "UI Engineer", "React Developer"],
+  "searchKeywords": ["frontend", "react", "typescript", "next.js", "ui developer"],
+  "skills": [
+    { "skillId": "html-css", "name": "HTML & Semantic CSS", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 14, "resources": ["res-mdn-html", "res-webdev-css"] },
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["html-css"], "estHoursToRequired": 22, "resources": ["res-mdn-js", "res-jsinfo"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-git-book", "res-github-skills"] },
+    { "skillId": "react", "name": "React", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["javascript"], "estHoursToRequired": 20, "resources": ["res-react-learn"] },
+    { "skillId": "typescript", "name": "TypeScript", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 12, "resources": ["res-ts-handbook"] },
+    { "skillId": "tailwind", "name": "Tailwind CSS", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["html-css"], "estHoursToRequired": 6, "resources": ["res-tailwind-docs"] },
+    { "skillId": "accessibility", "name": "Web Accessibility (a11y)", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["html-css"], "estHoursToRequired": 8, "resources": ["res-webdev-a11y"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 8, "resources": ["res-mdn-http"] },
+    { "skillId": "state-management", "name": "Client State & Data Fetching", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["react", "http-apis"], "estHoursToRequired": 10, "resources": ["res-react-learn"] },
+    { "skillId": "nextjs", "name": "Next.js", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["react", "typescript"], "estHoursToRequired": 14, "resources": ["res-nextjs-learn"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 10, "resources": ["res-vitest-guide", "res-playwright-docs"] },
+    { "skillId": "ui-design", "name": "UI Layout & Design Systems", "category": "supporting", "weight": 2, "requiredLevel": 1, "prerequisites": ["html-css"], "estHoursToRequired": 6, "resources": ["res-figma-learn"] },
+    { "skillId": "data-structures", "name": "Data Structures & Algorithms", "category": "bonus", "weight": 2, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 16, "resources": ["res-dsa-cp"] },
+    { "skillId": "ci-cd", "name": "CI/CD Pipelines", "category": "bonus", "weight": 1, "requiredLevel": 1, "prerequisites": ["git"], "estHoursToRequired": 4, "resources": ["res-gh-actions"] }
+  ],
+  "projectIdeas": [
+    { "title": "Accessible Campus Event Finder", "summary": "Filterable event directory with URL-synced search, keyboard navigation, and mobile drawer.", "skillIds": ["html-css", "javascript", "react", "accessibility"], "estHours": 14 },
+    { "title": "Offline-Ready Study Habit Tracker", "summary": "Local-storage / IndexedDB habit tracker with weekly charts, CSV export, and Vitest unit tests.", "skillIds": ["typescript", "react", "tailwind", "testing"], "estHours": 18 },
+    { "title": "Public API Explorer with Caching", "summary": "Next.js interface consuming a public REST API with loading skeletons, retry states, and Playwright tests.", "skillIds": ["nextjs", "http-apis", "state-management", "testing"], "estHours": 20 }
+  ],
+  "tasteTest": {
+    "id": "taste-frontend",
+    "title": "Debug & Fix a Broken Interactive Component",
+    "durationMinutes": 8,
+    "instructions": "Read the short React + HTML snippet below. Identify the 2 bugs (one logic bug, one accessibility bug), explain why each breaks for users, and write the exact fix you would apply.",
+    "artifactPrompt": "1) What are the two bugs? 2) Why does each fail? 3) Write the corrected JSX snippet or step-by-step fix.",
+    "contextSnippet": "function SearchFilter({ items }) {\n  const [query, setQuery] = useState('');\n  const filtered = items.filter(i => i.name.includes(query));\n  return (\n    <div>\n      <input placeholder='Search items' onChange={e => setQuery(e.target.value)} />\n      <div onClick={() => setQuery('')}>Clear</div>\n      <ul>{filtered.map(item => <li>{item.name}</li>)}</ul>\n    </div>\n  );\n}",
+    "rubric": [
+      { "criterion": "Bug identification", "maxScore": 4, "description": "Spots case-sensitive search / missing key prop / non-semantic clickable div / missing input label." },
+      { "criterion": "User impact reasoning", "maxScore": 3, "description": "Explains why keyboard/screen-reader users or React reconciliation are affected." },
+      { "criterion": "Fix quality", "maxScore": 3, "description": "Proposes semantic <button>, label/aria-label, key={item.id}, and case-insensitive normalization." }
+    ]
+  },
+  "interviewTopics": [
+    "Semantic HTML and keyboard accessibility",
+    "CSS Flexbox vs Grid layout trade-offs",
+    "Event loop, promises, and async/await",
+    "Closures and lexical scope in JavaScript",
+    "React rendering cycle and reconciliation keys",
+    "Controlled vs uncontrolled form inputs",
+    "Preventing race conditions in data fetching",
+    "TypeScript interfaces, unions, and narrowing",
+    "Core Web Vitals and avoiding layout shift",
+    "XSS prevention when rendering user content",
+    "Unit vs E2E testing boundaries",
+    "Debugging CORS and HTTP status errors"
+  ]
+}

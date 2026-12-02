@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --paper: #f3ede0;
+  --paper-deep: #e8dfcb;
+  --ink: #1d1b16;
+  --ink-soft: #4a463c;
+  --vermilion: #c23b22;
+  --moss: #3e6b52;
+  --ochre: #b7791f;
+  --ochre-text: #85530c;
+  --lake: #2f6f7e;
+  --stone: #8b8576;
+}
+
+html,
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  line-height: 1.6;
+  overflow-x: hidden;
+  scroll-padding-bottom: 96px;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--vermilion);
+  outline-offset: 2px;
+}
+
+@keyframes stampDown {
+  0% {
+    transform: scale(1.25) rotate(-5deg);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(1) rotate(-2deg);
+    opacity: 1;
+  }
+}
+
+.proof-stamp-animate {
+  animation: stampDown 220ms ease-out forwards;
+}
+
+@keyframes trailPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.7;
+  }
+}
+
+.trail-pulse-once {
+  animation: trailPulse 900ms ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .proof-stamp-animate,
+  .trail-pulse-once {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+}

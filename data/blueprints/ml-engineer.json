@@ -1,0 +1,59 @@
+{
+  "id": "ml-engineer",
+  "name": "Machine Learning Engineer",
+  "family": "ml",
+  "summary": "Prepares training datasets, builds reproducible baselines and models, evaluates errors honestly, and wraps models into usable services.",
+  "dayInTheLife": [
+    "Clean and split tabular or text datasets without data leakage, then establish simple baseline benchmarks.",
+    "Train scikit-learn or neural models, inspect confusion matrices and failure slices, and track experiment metrics.",
+    "Package inference behind clean Python APIs with reproducible environments and automated checks."
+  ],
+  "typicalTitles": ["ML Engineer Intern", "Data Science Intern", "Junior Applied AI Engineer"],
+  "searchKeywords": ["machine learning", "python", "scikit-learn", "pandas", "data science"],
+  "skills": [
+    { "skillId": "python", "name": "Python", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 20, "resources": ["res-python-tutorial"] },
+    { "skillId": "pandas", "name": "Pandas & Data Wrangling", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["python"], "estHoursToRequired": 16, "resources": ["res-pandas-intro"] },
+    { "skillId": "statistics", "name": "Applied Statistics", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 18, "resources": ["res-khan-stats"] },
+    { "skillId": "machine-learning", "name": "Supervised ML & Scikit-learn", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["pandas", "statistics"], "estHoursToRequired": 24, "resources": ["res-sklearn-start", "res-kaggle-learn"] },
+    { "skillId": "sql", "name": "SQL", "category": "core", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 10, "resources": ["res-sqlbolt"] },
+    { "skillId": "data-viz", "name": "Data Visualization", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["pandas"], "estHoursToRequired": 8, "resources": ["res-kaggle-learn"] },
+    { "skillId": "data-structures", "name": "Data Structures & Algorithms", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["python"], "estHoursToRequired": 18, "resources": ["res-dsa-cp"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-git-book"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["python"], "estHoursToRequired": 8, "resources": ["res-mdn-http"] },
+    { "skillId": "docker", "name": "Docker & Containers", "category": "supporting", "weight": 2, "requiredLevel": 2, "prerequisites": ["linux-cli"], "estHoursToRequired": 8, "resources": ["res-docker-getstarted"] },
+    { "skillId": "linux-cli", "name": "Linux & Shell CLI", "category": "supporting", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-linux-journey"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["python"], "estHoursToRequired": 6, "resources": ["res-vitest-guide"] }
+  ],
+  "projectIdeas": [
+    { "title": "Leak-Free Student Dropout Risk Classifier", "summary": "Scikit-learn pipeline with cross-validation, calibration plot, and error analysis notebook.", "skillIds": ["python", "pandas", "machine-learning", "statistics"], "estHours": 18 },
+    { "title": "House Rent Estimator API", "summary": "Trained regression model wrapped in a validated FastAPI/REST endpoint inside Docker.", "skillIds": ["machine-learning", "http-apis", "docker", "git"], "estHours": 20 },
+    { "title": "Public Dataset Baseline Benchmark Repo", "summary": "Reproducible comparison of dummy baseline, linear model, and gradient boosted trees.", "skillIds": ["pandas", "machine-learning", "data-viz"], "estHours": 14 }
+  ],
+  "tasteTest": {
+    "id": "taste-ml",
+    "title": "Catch the Data Leakage & Metric Trap",
+    "durationMinutes": 8,
+    "instructions": "A student trained a fraud classifier (2% fraud rate) and got 98.1% test accuracy after scaling the full dataset first, then splitting 80/20. Identify the 2 critical ML mistakes and how to fix them.",
+    "artifactPrompt": "Explain (1) the preprocessing leakage bug, (2) why 98.1% accuracy is misleading here, and (3) the exact fix.",
+    "contextSnippet": "X_scaled = StandardScaler().fit_transform(X)\nX_train, X_test, y_train, y_test = train_test_split(X_scaled, y, test_size=0.2)\nmodel.fit(X_train, y_train)\nprint('Accuracy:', accuracy_score(y_test, model.predict(X_test)))  # 0.981",
+    "rubric": [
+      { "criterion": "Data leakage detection", "maxScore": 4, "description": "Spots fit_transform before split leaking test mean/variance; proposes Pipeline fitted only on train." },
+      { "criterion": "Imbalanced metric insight", "maxScore": 3, "description": "Notes predicting all non-fraud gives 98% accuracy; recommends PR-AUC, F1, precision/recall, stratified split." },
+      { "criterion": "Validation rigor", "maxScore": 3, "description": "Mentions stratified k-fold or baseline comparison." }
+    ]
+  },
+  "interviewTopics": [
+    "Train/validation/test split and data leakage",
+    "Bias-variance trade-off and overfitting signs",
+    "Precision, recall, F1, and PR-AUC vs ROC-AUC",
+    "Cross-validation strategies (K-fold, stratified, time-based)",
+    "Feature scaling: when it matters vs tree models",
+    "Regularization (L1 vs L2) intuition",
+    "Gradient descent and learning rate tuning",
+    "Handling class imbalance honestly",
+    "Error analysis on worst-performing slices",
+    "Reproducible ML pipelines with scikit-learn",
+    "Serving a model behind a REST API",
+    "Python vectorization vs loops"
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "id": "full-stack-developer",
+  "name": "Full-Stack Developer",
+  "family": "fullstack",
+  "summary": "Owns features end-to-end across browser UI, API routes, database schema, authentication, and deployment.",
+  "dayInTheLife": [
+    "Build end-to-end user flows from React/Next.js pages down to PostgreSQL tables and REST handlers.",
+    "Maintain shared TypeScript types and Zod validation schemas across client and server boundaries.",
+    "Write automated tests for critical user paths and ship incremental updates through Git and CI."
+  ],
+  "typicalTitles": ["Full-Stack Developer Intern", "Product Engineer Intern", "Junior Full-Stack Engineer"],
+  "searchKeywords": ["full stack", "next.js", "react", "node.js", "typescript", "postgresql"],
+  "skills": [
+    { "skillId": "html-css", "name": "HTML & Semantic CSS", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 10, "resources": ["res-mdn-html", "res-webdev-css"] },
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["html-css"], "estHoursToRequired": 18, "resources": ["res-mdn-js"] },
+    { "skillId": "typescript", "name": "TypeScript", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["javascript"], "estHoursToRequired": 14, "resources": ["res-ts-handbook"] },
+    { "skillId": "react", "name": "React", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["javascript"], "estHoursToRequired": 18, "resources": ["res-react-learn"] },
+    { "skillId": "nextjs", "name": "Next.js", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["react", "typescript"], "estHoursToRequired": 16, "resources": ["res-nextjs-learn"] },
+    { "skillId": "nodejs", "name": "Node.js & Express", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 14, "resources": ["res-nodejs-learn"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "core", "weight": 4, "requiredLevel": 3, "prerequisites": ["javascript"], "estHoursToRequired": 10, "resources": ["res-mdn-http"] },
+    { "skillId": "sql", "name": "SQL", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 10, "resources": ["res-sqlbolt"] },
+    { "skillId": "postgresql", "name": "PostgreSQL", "category": "supporting", "weight": 4, "requiredLevel": 2, "prerequisites": ["sql"], "estHoursToRequired": 10, "resources": ["res-pg-tutorial"] },
+    { "skillId": "auth-security", "name": "Auth & Web Security", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["http-apis"], "estHoursToRequired": 8, "resources": ["res-owasp-top10"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-git-book"] },
+    { "skillId": "tailwind", "name": "Tailwind CSS", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["html-css"], "estHoursToRequired": 6, "resources": ["res-tailwind-docs"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["typescript"], "estHoursToRequired": 10, "resources": ["res-playwright-docs"] },
+    { "skillId": "docker", "name": "Docker & Containers", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-docker-getstarted"] },
+    { "skillId": "ci-cd", "name": "CI/CD Pipelines", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["git"], "estHoursToRequired": 4, "resources": ["res-gh-actions"] }
+  ],
+  "projectIdeas": [
+    { "title": "Peer Code Review Queue App", "summary": "Full-stack Next.js + PostgreSQL queue with auth, status workflow, and E2E tests.", "skillIds": ["nextjs", "typescript", "postgresql", "auth-security"], "estHours": 24 },
+    { "title": "Hostel Mess Feedback & Menu Tracker", "summary": "Mobile-first web app with daily ratings, SQL aggregations, and admin moderation API.", "skillIds": ["react", "nodejs", "sql", "tailwind"], "estHours": 18 },
+    { "title": "Mini Issue Tracker with GitHub Sync", "summary": "REST-backed Kanban board with optimistic UI updates and Playwright smoke tests.", "skillIds": ["typescript", "http-apis", "testing", "git"], "estHours": 20 }
+  ],
+  "tasteTest": {
+    "id": "taste-fullstack",
+    "title": "Design a Full-Stack Feature Boundary",
+    "durationMinutes": 8,
+    "instructions": "A student wants a 'Save Bookmark' button on a public catalog page. Outline: (1) the database columns, (2) the API route contract & validation, and (3) how the React UI handles optimistic failure.",
+    "artifactPrompt": "Describe the table columns, endpoint request/response + auth rule, and client rollback behavior on 500 error.",
+    "contextSnippet": "Requirement: Logged-in students click 'Save' on any resource card. Reloading the page must keep the saved state. Duplicate saves should not create duplicate rows.",
+    "rubric": [
+      { "criterion": "Schema & uniqueness", "maxScore": 4, "description": "Includes composite unique constraint (user_id, resource_id) and timestamps." },
+      { "criterion": "API contract & security", "maxScore": 3, "description": "Derives user_id from session (not body), validates resource_id, uses idempotent POST/DELETE." },
+      { "criterion": "Client resilience", "maxScore": 3, "description": "Handles loading/disabled state and rolls back UI state with error notice if request fails." }
+    ]
+  },
+  "interviewTopics": [
+    "Server vs client rendering trade-offs in Next.js",
+    "Schema validation across client and server",
+    "Relational schema normalization and foreign keys",
+    "REST status codes and consistent error envelopes",
+    "Session cookies vs JWT in browser apps",
+    "Handling slow networks and optimistic updates",
+    "Preventing CSRF and XSS in full-stack apps",
+    "Database indexing for common list filters",
+    "Environment variables and secret hygiene",
+    "End-to-end vs unit testing strategy",
+    "Git branching and resolving merge conflicts",
+    "Deploying full-stack apps and debugging logs"
+  ]
+}

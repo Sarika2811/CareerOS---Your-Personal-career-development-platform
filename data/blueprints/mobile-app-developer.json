@@ -1,0 +1,45 @@
+{
+  "id": "mobile-app-developer",
+  "name": "Mobile App Developer",
+  "family": "mobile",
+  "summary": "Builds responsive, offline-resilient mobile apps with smooth navigation, clean touch interactions, and reliable API syncing.",
+  "dayInTheLife": [
+    "Implement cross-platform screens, stack/tab navigation, and touch-friendly forms in React Native or Flutter.",
+    "Persist offline state locally, handle slow mobile networks gracefully, and avoid unnecessary list re-renders.",
+    "Test layouts across small phone viewports and ship builds with clean crash/error handling."
+  ],
+  "typicalTitles": ["Mobile App Developer Intern", "React Native Intern", "Junior Mobile Engineer"],
+  "searchKeywords": ["mobile developer", "react native", "android", "ios", "app developer"],
+  "skills": [
+    { "skillId": "javascript", "name": "JavaScript (ES6+)", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": [], "estHoursToRequired": 18, "resources": ["res-mdn-js"] },
+    { "skillId": "typescript", "name": "TypeScript", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 12, "resources": ["res-ts-handbook"] },
+    { "skillId": "react", "name": "React", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["javascript"], "estHoursToRequired": 18, "resources": ["res-react-learn"] },
+    { "skillId": "mobile-ui", "name": "Mobile UI & React Native", "category": "core", "weight": 5, "requiredLevel": 3, "prerequisites": ["react"], "estHoursToRequired": 24, "resources": ["res-rn-docs"] },
+    { "skillId": "http-apis", "name": "HTTP & REST APIs", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["javascript"], "estHoursToRequired": 8, "resources": ["res-mdn-http"] },
+    { "skillId": "state-management", "name": "Client State & Data Fetching", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": ["react"], "estHoursToRequired": 10, "resources": ["res-react-learn"] },
+    { "skillId": "git", "name": "Git & GitHub", "category": "core", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 6, "resources": ["res-git-book"] },
+    { "skillId": "ui-design", "name": "UI Layout & Design Systems", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 8, "resources": ["res-figma-learn"] },
+    { "skillId": "accessibility", "name": "Web Accessibility (a11y)", "category": "supporting", "weight": 3, "requiredLevel": 2, "prerequisites": ["mobile-ui"], "estHoursToRequired": 6, "resources": ["res-webdev-a11y"] },
+    { "skillId": "testing", "name": "Automated Testing", "category": "supporting", "weight": 2, "requiredLevel": 2, "prerequisites": ["typescript"], "estHoursToRequired": 8, "resources": ["res-vitest-guide"] },
+    { "skillId": "auth-security", "name": "Auth & Web Security", "category": "bonus", "weight": 2, "requiredLevel": 1, "prerequisites": ["http-apis"], "estHoursToRequired": 6, "resources": ["res-owasp-top10"] }
+  ],
+  "projectIdeas": [
+    { "title": "Offline Campus Expense Splitter", "summary": "React Native app persisting balances locally with clean touch controls and CSV summary.", "skillIds": ["mobile-ui", "typescript", "state-management"], "estHours": 18 },
+    { "title": "Bus & Shuttle Live Schedule Viewer", "summary": "Mobile interface with route search, favorites, and graceful offline fallback banner.", "skillIds": ["mobile-ui", "http-apis", "ui-design"], "estHours": 16 },
+    { "title": "Flashcard Spaced-Repetition App", "summary": "Swipeable deck with daily streak tracking, accessibility labels, and unit-tested scheduler.", "skillIds": ["react", "mobile-ui", "testing", "accessibility"], "estHours": 18 }
+  ],
+  "interviewTopics": [
+    "React Native bridge / JSI vs native views",
+    "FlatList virtualization and scroll performance",
+    "Stack vs tab navigation patterns",
+    "Offline persistence and sync conflict handling",
+    "Safe areas, keyboard avoiding views, and notches",
+    "Handling slow or flaky mobile networks",
+    "Touch target sizes and mobile accessibility",
+    "Deep linking and app state lifecycle",
+    "Secure token storage on mobile devices",
+    "State management across multiple screens",
+    "TypeScript typing for navigation params",
+    "Debugging layout issues on Android vs iOS"
+  ]
+}
