@@ -211,17 +211,17 @@
   },
   {
     "id": "opp-picoctf",
-    "title": "picoCTF Cybersecurity Challenge",
-    "organizer": "Carnegie Mellon University CyLab",
-    "category": "competition",
-    "url": "https://picoctf.org/",
-    "typicalWindow": "Annual competition in March; picoGym practice challenges open year-round",
-    "eligibility": "Open to students and beginners worldwide",
-    "skillIds": ["linux-cli", "networking", "auth-security", "security-ops", "python"],
-    "estHours": 16,
+    "title": "PortSwigger Web Security Academy",
+    "organizer": "PortSwigger",
+    "category": "workshop",
+    "url": "https://portswigger.net/web-security",
+    "typicalWindow": "Self-paced interactive labs open year-round",
+    "eligibility": "Open to students and security learners worldwide",
+    "skillIds": ["linux-cli", "networking", "auth-security", "security-ops", "http-apis"],
+    "estHours": 20,
     "cost": "free",
     "lastReviewed": "2026-11",
-    "summary": "Hands-on Capture The Flag puzzles covering web security, forensics, networking, and binary basics."
+    "summary": "Free hands-on web vulnerability labs covering SQL injection, XSS, CSRF, SSRF, and access control."
   },
   {
     "id": "opp-tryhackme",

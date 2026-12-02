@@ -12,23 +12,27 @@ const urls = [
 
 let failed = 0;
 
-async function checkOne(item) {
-  try {
-    let res = await fetch(item.url, {
-      method: "HEAD",
-      redirect: "follow",
-      headers: { "User-Agent": "CareerOS-LinkChecker/1.0" },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (res.status === 405 || res.status === 403) {
-      res = await fetch(item.url, {
-        method: "GET",
+async function fetchWithRetry(url, method) {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      return await fetch(url, {
+        method,
         redirect: "follow",
         headers: { "User-Agent": "Mozilla/5.0 CareerOS-LinkChecker/1.0" },
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(12000),
       });
+    } catch (err) {
+      if (attempt === 2) throw err;
     }
-    // Note: some sites (Cloudflare/bot protection) return 403 to scripts while alive in browser; report clearly
+  }
+}
+
+async function checkOne(item) {
+  try {
+    let res = await fetchWithRetry(item.url, "HEAD");
+    if (res.status === 405 || res.status === 403 || res.status === 404) {
+      res = await fetchWithRetry(item.url, "GET");
+    }
     if (res.ok || res.status === 403 || res.status === 429) {
       console.log(`OK (${res.status}): ${item.source} -> ${item.url}`);
     } else {
