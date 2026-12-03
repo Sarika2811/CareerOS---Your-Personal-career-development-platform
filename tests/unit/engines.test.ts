@@ -81,6 +81,45 @@ describe("computeSkillLevels", () => {
     });
     assert.equal(computeSkillLevels([proj1, interview]).python.level, 4);
   });
+
+  it("handles certificates cleanly (L2 only with http/https link) and requires valid URL for practical work experience", () => {
+    const unlinkedCert = makeProof({
+      id: "cert-self",
+      type: "certificate",
+      skillIds: ["sql"],
+      evidenceLinks: [],
+      artifactText: "Self-claimed SQL cert",
+    });
+    assert.equal(computeSkillLevels([unlinkedCert]).sql.level, 0);
+
+    const linkedCert = makeProof({
+      id: "cert-url",
+      type: "certificate",
+      skillIds: ["sql"],
+      evidenceLinks: ["https://coursera.org/verify/ABC123"],
+      verification: "link_present",
+      artifactText: "Verified SQL cert",
+    });
+    assert.equal(computeSkillLevels([linkedCert]).sql.level, 2);
+
+    const invalidWork = makeProof({
+      id: "work-invalid",
+      type: "work",
+      skillIds: ["docker"],
+      evidenceLinks: ["not-a-url"],
+      verification: "self",
+    });
+    assert.equal(computeSkillLevels([invalidWork]).docker.level, 0);
+
+    const validWork = makeProof({
+      id: "work-valid",
+      type: "work",
+      skillIds: ["docker"],
+      evidenceLinks: ["https://github.com/acme/backend-intern"],
+      verification: "link_present",
+    });
+    assert.equal(computeSkillLevels([validWork]).docker.level, 3);
+  });
 });
 
 describe("computeProofCoverage", () => {

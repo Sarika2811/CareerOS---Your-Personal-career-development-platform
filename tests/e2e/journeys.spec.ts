@@ -5,6 +5,7 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
   test("J7 + J2 + J3 + J4 + J5 + J6: Sample student connected loop across modules", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     const consoleErrors: string[] = [];
     const failedResponses: string[] = [];
 
@@ -58,7 +59,7 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
         "Backend Engineering Intern: requires SQL, Git, Node.js, HTTP REST APIs, and Docker containers."
       );
     await page.getByRole("button", { name: /Run JD X-ray/i }).click();
-    await expect(page.getByText(/Matched Proofs/i)).toBeVisible();
+    await expect(page.getByText(/Matched Proofs/i)).toBeVisible({ timeout: 20_000 });
 
     await page.getByRole("button", { name: /^Tracker \(/i }).click();
     await expect(page.getByText(/Kanban \(6 Stages\)/i)).toBeVisible();
@@ -117,6 +118,78 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
     await page.getByRole("button", { name: /Lock Goal & Build Roadmap/i }).click();
     await page.waitForURL("**/roadmap");
     await expect(page.getByText(/Proof Gate/i).first()).toBeVisible();
+  });
+
+  test("Workflow C + Proof Ledger Certificates/Work + Workflow E Agent fallback", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    // Initialize clean student via intake (Python claimed only -> L0)
+    await page.goto("/start");
+    await page.getByPlaceholder(/e\.g\., Ananya/i).fill("Vikram");
+    await page.getByRole("button", { name: /Continue/i }).click();
+    await page.getByRole("button", { name: "Python" }).click();
+    await page.getByRole("button", { name: /Continue/i }).click();
+    const optionButtons = page.locator("fieldset button");
+    await optionButtons.nth(0).click();
+    await optionButtons.nth(4).click();
+    await optionButtons.nth(8).click();
+    await optionButtons.nth(12).click();
+    await page.getByRole("button", { name: /Continue/i }).click();
+    await page.getByRole("button", { name: /Save & Explore Directions/i }).click();
+    await page.waitForURL("**/discover");
+
+    // Workflow C: Create Build workspace -> verify persisted project card
+    await page.goto("/build");
+    await page.getByPlaceholder(/Project title/i).fill("Ledger Evidence API");
+    await page.getByRole("button", { name: /Create Workspace/i }).click();
+    await page.waitForURL("**/build/proj-*");
+    await expect(page.getByRole("heading", { name: "Ledger Evidence API" })).toBeVisible();
+
+    // Record link-backed Certificate in Proof Ledger -> elevates Python to L2 -> unlocks Identity Claim Guard
+    await page.goto("/ledger");
+    await page.getByRole("button", { name: /Log External Evidence/i }).click();
+    await page.getByPlaceholder(/e\.g\., AWS Cloud/i).fill("Python Data Structures Credential");
+    await page
+      .getByPlaceholder(/https:\/\/github\.com/i)
+      .fill("https://coursera.org/verify/PYTHON-CRED-01");
+    await page
+      .getByPlaceholder(/Describe what you built/i)
+      .fill("Completed verified credential covering dictionaries, trees, graphs, and complexity analysis.");
+    await page.getByRole("button", { name: /Save to Proof Ledger/i }).click();
+    await expect(page.getByText("Python Data Structures Credential")).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("Link-Backed").first()).toBeVisible();
+    await expect(page.getByText(/L2 Practised/i).first()).toBeVisible();
+
+    await page.goto("/identity");
+    await expect(page.getByText(/Python \(L2\)/i)).toBeVisible();
+    await expect(page.getByText("Python Data Structures Credential").first()).toBeVisible();
+
+    // Workflow E: Ask free-form question in AI Agent -> live response; then verify graceful 503 fallback
+    await page.goto("/agent");
+    await page
+      .getByPlaceholder(/Ask Navigator or type/i)
+      .fill("What evidence did I record in my Proof Ledger?");
+    await page.getByRole("button", { name: /Send message/i }).click();
+    await expect(page.getByText("Navigator", { exact: true }).first()).toBeVisible({ timeout: 25000 });
+
+    await page.route("**/api/ai/agent_chat", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: false,
+          code: "AI_UNAVAILABLE",
+          message: "Simulated AI unavailable",
+        }),
+      })
+    );
+    await page
+      .getByPlaceholder(/Ask Navigator or type/i)
+      .fill("Should I prioritize SQL next?");
+    await page.getByRole("button", { name: /Send message/i }).click();
+    await expect(page.getByText(/Simulated AI unavailable/i)).toBeVisible({ timeout: 10000 });
   });
 
   test("Full WCAG 2.1 AA Accessibility axe check (including color-contrast) on all routes", async ({

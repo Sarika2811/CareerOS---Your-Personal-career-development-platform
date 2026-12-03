@@ -30,8 +30,8 @@ export default function AboutPage() {
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm">
             <li><strong>L0 Claimed:</strong> You marked it during intake. Counts for 0% in Proof Coverage.</li>
             <li><strong>L1 Learned:</strong> At least one lesson log with 20+ words explaining what you learned.</li>
-            <li><strong>L2 Practised:</strong> Passed a 5-question checkpoint with 70%+ score (3 code-graded MCQs + 2 rubric-graded short answers).</li>
-            <li><strong>L3 Applied:</strong> Shipped a project, open-source contribution, competition, or work proof with an evidence link or AI review.</li>
+            <li><strong>L2 Practised:</strong> Passed a 5-question checkpoint with 70%+ score (3 code-graded MCQs + 2 rubric-graded short answers) or logged a certificate with a valid verification URL.</li>
+            <li><strong>L3 Applied:</strong> Shipped a project, open-source contribution, competition, or practical work experience with a valid evidence URL or AI review.</li>
             <li><strong>L4 Demonstrated:</strong> Two independent L3 proofs (different projects or dates) OR one L3 proof plus an interview defense score of 75%+.</li>
           </ul>
         </FieldPanel>

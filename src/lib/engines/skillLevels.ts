@@ -30,9 +30,16 @@ function isL1LessonProof(proof: Proof): boolean {
   return countWords(text) >= 20;
 }
 
+function hasValidEvidenceUrl(proof: Proof): boolean {
+  return (proof.evidenceLinks ?? []).some((l) => /^https?:\/\/\S+/i.test(l.trim()));
+}
+
 function isL2PractisedProof(proof: Proof): boolean {
   if (proof.type === "checkpoint") {
     return getProofScore(proof) >= 70;
+  }
+  if (proof.type === "certificate") {
+    return proof.verification === "ai_checked" || hasValidEvidenceUrl(proof);
   }
   if (proof.verification === "ai_checked" && getProofScore(proof) >= 70) {
     return true;
@@ -43,17 +50,16 @@ function isL2PractisedProof(proof: Proof): boolean {
 function isL3AppliedProof(proof: Proof): boolean {
   const validTypes = ["project", "contribution", "competition", "work"];
   if (!validTypes.includes(proof.type)) return false;
-  const hasLink = (proof.evidenceLinks ?? []).some((l) => l.trim().length > 0);
   const isAiReviewed = proof.verification === "ai_checked";
-  return hasLink || isAiReviewed;
+  return hasValidEvidenceUrl(proof) || isAiReviewed;
 }
 
 /**
  * Pure function deriving L0..L4 skill levels strictly from proofs and claims.
- * - L0: Claimed only (counts for 0 in Proof Coverage).
+ * - L0: Claimed only or unlinked external certificate (counts for 0 in Proof Coverage).
  * - L1: Lesson proof with >= 20 words of explanation.
- * - L2: Checkpoint >= 70% or AI-checked exercise >= 70%.
- * - L3: Project/contribution/competition/work proof with evidence link or AI review.
+ * - L2: Checkpoint >= 70%, link-backed external certificate, or AI-checked exercise >= 70%.
+ * - L3: Project/contribution/competition/work proof with valid http(s) evidence link or AI review.
  * - L4: 2 independent L3 proofs (different titles or dates) OR 1 L3 proof + interview_practice >= 75%.
  */
 export function computeSkillLevels(
@@ -144,7 +150,7 @@ export function computeSkillLevels(
     } else if (entry.l2Count >= 1) {
       entry.level = 2;
       entry.claimedOnly = false;
-      entry.reason = "L2 Practised via passed checkpoint (70%+) or AI-checked exercise";
+      entry.reason = "L2 Practised via passed checkpoint (70%+), link-backed certificate, or AI-checked exercise";
     } else if (entry.l1Count >= 1) {
       entry.level = 1;
       entry.claimedOnly = false;

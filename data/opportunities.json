@@ -312,7 +312,7 @@
     "title": "Social Winter of Code (SWoC)",
     "organizer": "Script Foundation",
     "category": "opensource",
-    "url": "https://www.socialwinterofcode.com/",
+    "url": "https://www.swoc.in/",
     "typicalWindow": "Usually runs January–March annually",
     "eligibility": "Open to students and beginner open-source contributors",
     "skillIds": ["git", "html-css", "javascript", "react", "python"],
