@@ -5,6 +5,7 @@ import { AI_TASKS } from "@/lib/ai/tasks";
 import { invokeGeminiForTask } from "@/lib/ai/pipeline";
 
 export const runtime = "nodejs";
+export const maxDuration = 30;
 
 export async function POST(
   request: Request,

@@ -3,6 +3,7 @@ import { checkRateLimit, getClientIp } from "@/lib/ai/rateLimit";
 import { GitHubRepoUrlRegex } from "@/lib/types/schemas";
 
 export const runtime = "nodejs";
+export const maxDuration = 20;
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);

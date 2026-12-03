@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp } from "@/lib/ai/rateLimit";
 
 export const runtime = "nodejs";
+export const maxDuration = 20;
 
 export interface NormalizedJob {
   id: string;
