@@ -45,7 +45,7 @@ flowchart LR
 
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS (Field Atlas design system), Lucide React, React Markdown
 - **Local Storage:** IndexedDB via Dexie + `dexie-react-hooks`
-- **Validation & AI:** Zod, `@google/genai` (server-side only; configured in `src/lib/ai/config.ts` with `GEMINI_MODEL=gemini-2.5-flash` and `GEMINI_FALLBACK_MODEL=gemini-2.5-flash-lite`)
+- **Validation & AI:** Zod, `@google/genai` (server-side only; configured in `src/lib/ai/config.ts` with `GEMINI_MODEL=gemini-3.5-flash-lite` and `GEMINI_FALLBACK_MODEL=gemini-3.8-flash`)
 - **Testing:** Node built-in test runner via `tsx --test` (unit + AI contracts), Playwright + `@axe-core/playwright` (E2E & accessibility)
 
 ## Local Setup
@@ -70,8 +70,8 @@ flowchart LR
 | Variable | Required | Purpose |
 |---|---|---|
 | `GEMINI_API_KEY` | Optional (needed for live AI) | Google AI Studio key used only on server routes |
-| `GEMINI_MODEL` | Optional (default `gemini-2.5-flash`) | Primary Flash-class Gemini model |
-| `GEMINI_FALLBACK_MODEL` | Optional (default `gemini-2.5-flash-lite`) | Fallback model on 429/503 retries |
+| `GEMINI_MODEL` | Optional (default `gemini-3.5-flash-lite`) | Primary Flash-class Gemini model |
+| `GEMINI_FALLBACK_MODEL` | Optional (default `gemini-3.8-flash`) | Fallback model on 429/503 retries |
 | `GITHUB_TOKEN` | Optional | Increases GitHub public REST API rate limit in Repo Review |
 | `ADZUNA_APP_ID` / `ADZUNA_APP_KEY` | Optional (P2) | Optional Adzuna merge; hidden when unset |
 | `ENABLE_GROUNDED_SCAN` | Optional (`false` by default) | P2 grounded search toggle (off on free tier) |

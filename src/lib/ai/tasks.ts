@@ -75,16 +75,16 @@ export const AI_TASKS: Record<AiTaskId, AiTaskSpec<z.ZodTypeAny, z.ZodTypeAny>> 
 
   custom_blueprint: {
     id: "custom_blueprint",
-    systemPrompt: `You generate a structured CareerOS RoleBlueprint JSON for a student's custom target role, using ONLY valid skillIds from the supplied taxonomy list and resource IDs from the supplied resource IDs (or empty array).${GUARDRAIL_FOOTER}`,
+    systemPrompt: `You generate a structured CareerOS RoleBlueprint JSON for a student's custom target role, using ONLY valid skillIds from the supplied taxonomy list.${GUARDRAIL_FOOTER}`,
     inputSchema: z.object({
       customRoleName: z.string().min(2).max(100),
       validSkillIds: z.array(z.string()),
     }),
     outputSchema: CustomBlueprintOutputSchema,
-    maxOutputTokens: 1600,
-    temperature: 0.3,
+    maxOutputTokens: 2000,
+    temperature: 0.2,
     buildUserPrompt: (input, ctx) =>
-      `Context Pack:\n${ctx}\nRequested custom role: ${wrapUntrusted("customRoleName", input.customRoleName)}\nValid skillIds you MUST pick from: ${input.validSkillIds.join(", ")}\nReturn a complete RoleBlueprint JSON with 10-14 skills, 3 projectIdeas, 10 interviewTopics, family one of [frontend, backend, data, ml, security, cloud, mobile, design, qa, fullstack], and isAiGenerated: true.`,
+      `Context Pack:\n${ctx}\nRequested custom role: ${wrapUntrusted("customRoleName", input.customRoleName)}\nValid skillIds you MUST pick from: ${input.validSkillIds.join(", ")}\nReturn JSON matching this exact structure:\n{\n  "id": "kebab-case-id",\n  "name": "Role Name",\n  "family": "backend",\n  "summary": "20+ character summary",\n  "dayInTheLife": ["bullet 1", "bullet 2", "bullet 3"],\n  "typicalTitles": ["Title 1", "Title 2"],\n  "searchKeywords": ["kw1", "kw2"],\n  "skills": [{ "skillId": "from-valid-list", "name": "Skill Name", "category": "core", "weight": 4, "requiredLevel": 2, "prerequisites": [], "estHoursToRequired": 10, "resources": [] }],\n  "projectIdeas": [{ "title": "Project 1", "summary": "10+ char summary", "skillIds": ["from-valid-list"], "estHours": 12 }],\n  "interviewTopics": ["topic 1", "topic 2", "topic 3", "topic 4"],\n  "isAiGenerated": true\n}\nInclude at least 6 skills, 3 projectIdeas, and 6 interviewTopics. family must be one of [frontend, backend, data, ml, security, cloud, mobile, design, qa, fullstack].`,
   },
 
   roadmap_enrich: {
@@ -113,7 +113,7 @@ export const AI_TASKS: Record<AiTaskId, AiTaskSpec<z.ZodTypeAny, z.ZodTypeAny>> 
     maxOutputTokens: 1200,
     temperature: 0.3,
     buildUserPrompt: (input, ctx) =>
-      `Context Pack:\n${ctx}\nSkill: ${input.skillName} (${input.skillId}), target level L${input.targetLevel}.\nReturn JSON { questions: [ ...3 mcq, ...2 short ] } with ids q1..q5.`,
+      `Context Pack:\n${ctx}\nSkill: ${input.skillName} (${input.skillId}), target level L${input.targetLevel}.\nReturn JSON: { "questions": [ { "id": "q1", "kind": "mcq", "prompt": "...", "options": ["A","B","C","D"], "correctOptionIndex": 0 }, ... (3 mcq), { "id": "q4", "kind": "short", "prompt": "...", "rubric": "..." }, ... (2 short) ] }.`,
   },
 
   checkpoint_grade: {
@@ -141,7 +141,7 @@ export const AI_TASKS: Record<AiTaskId, AiTaskSpec<z.ZodTypeAny, z.ZodTypeAny>> 
     maxOutputTokens: 1400,
     temperature: 0.4,
     buildUserPrompt: (input, ctx) =>
-      `Context Pack:\n${ctx}\nGoal: ${input.roleName}\nTop Gap Skill IDs: ${input.gapSkillIds.join(", ")}\nReturn JSON { briefs: [3 items], because: [] }.`,
+      `Context Pack:\n${ctx}\nGoal: ${input.roleName}\nTop Gap Skill IDs: ${input.gapSkillIds.join(", ")}\nReturn JSON: { "briefs": [{ "title": "...", "summary": "...", "skillIds": ["..."], "mvpScope": "...", "standardScope": "...", "stretchScope": "...", "steps": [{ "label": "...", "acceptance": "..." }] }] (exactly 3 briefs), "because": [] }.`,
   },
 
   repo_review: {

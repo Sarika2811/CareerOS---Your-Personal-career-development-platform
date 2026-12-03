@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RoleBlueprintSchema } from "@/lib/types/schemas";
+import { BlueprintSkillSchema, RoleBlueprintSchema } from "@/lib/types/schemas";
 
 export type TypedErrorCode =
   | "VALIDATION"
@@ -70,7 +70,10 @@ export const DirectionNarrativeOutputSchema = z.object({
   because: z.array(z.string()).default([]),
 });
 
-export const CustomBlueprintOutputSchema = RoleBlueprintSchema;
+export const CustomBlueprintOutputSchema = RoleBlueprintSchema.extend({
+  skills: z.array(BlueprintSkillSchema).min(5).max(24),
+  interviewTopics: z.array(z.string()).min(4),
+});
 
 export const RoadmapEnrichOutputSchema = z.object({
   milestones: z
@@ -139,8 +142,8 @@ export const RepoReviewOutputSchema = z.object({
     .array(
       z.object({
         criterion: z.string(),
-        score: z.number().min(0).max(10),
-        maxScore: z.number().min(1).max(10),
+        score: z.number().min(0).max(100),
+        maxScore: z.number().min(1).max(100),
         evidenceQuote: z.string(),
         improvement: z.string(),
       })

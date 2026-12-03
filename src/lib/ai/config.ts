@@ -4,8 +4,8 @@
 export function getAiConfig() {
   return {
     apiKey: process.env.GEMINI_API_KEY?.trim() || "",
-    primaryModel: process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash",
-    fallbackModel: process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-2.5-flash-lite",
+    primaryModel: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
+    fallbackModel: process.env.GEMINI_FALLBACK_MODEL?.trim() || "gemini-3.8-flash",
     enableGroundedScan: process.env.ENABLE_GROUNDED_SCAN === "true",
   };
 }

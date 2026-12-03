@@ -110,7 +110,7 @@ export async function parseAndRepairTaskOutput(
 
 function isRetryableStatus(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /\b(429|503|RESOURCE_EXHAUSTED|UNAVAILABLE)\b/i.test(msg);
+  return /\b(429|503|RESOURCE_EXHAUSTED|UNAVAILABLE|fetch failed|ECONNRESET|ETIMEDOUT)\b/i.test(msg);
 }
 
 export async function invokeGeminiForTask(

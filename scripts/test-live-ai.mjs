@@ -39,7 +39,7 @@ async function main() {
       task: "custom_blueprint",
       input: {
         customRoleName: "Embedded Systems Engineer",
-        validSkillIds: ["python", "linux-cli", "git", "testing", "networking", "data-structures"],
+        validSkillIds: ["python", "linux-cli", "git", "testing", "networking", "data-structures", "docker", "http-apis"],
       },
     },
     {
@@ -161,17 +161,22 @@ async function main() {
 
   let passed = 0;
   for (const t of tests) {
-    const res = await fetch(`${baseUrl}/api/ai/${t.task}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input: t.input, contextPack: { currentScreen: "/today" } }),
-    });
-    const json = await res.json();
-    if (res.ok && json.ok) {
-      console.log(`PASS [${t.task}] (model: ${json.modelUsed})`);
-      passed += 1;
-    } else {
-      console.error(`FAIL [${t.task}]:`, json);
+    try {
+      const res = await fetch(`${baseUrl}/api/ai/${t.task}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ input: t.input, contextPack: { currentScreen: "/today" } }),
+        signal: AbortSignal.timeout(25000),
+      });
+      const json = await res.json();
+      if (res.ok && json.ok) {
+        console.log(`PASS [${t.task}] (model: ${json.modelUsed})`);
+        passed += 1;
+      } else {
+        console.error(`FAIL [${t.task}]:`, json);
+      }
+    } catch (err) {
+      console.error(`ERR [${t.task}]:`, err.message);
     }
     // Space calls slightly under the 20 req/min per-IP rate limit
     await new Promise((r) => setTimeout(r, 3200));
