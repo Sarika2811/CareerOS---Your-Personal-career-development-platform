@@ -2,13 +2,15 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Flag, List, Map as MapIcon, RefreshCw, X } from "lucide-react";
-import { useCareerOSState } from "@/lib/hooks/useAppState";
+import { AlertTriangle, CheckCircle2, Flag, List, Map as MapIcon, RefreshCw, Sparkles, X } from "lucide-react";
+import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { generateRoadmap, diffRoadmap, type RoadmapDiff } from "@/lib/engines/scheduler";
 import {
   completeMilestoneWithProof,
   replaceRoadmap,
   saveProfileAndClaims,
+  updateMilestonesWording,
 } from "@/lib/db/repositories/careerosRepo";
 import { getSkillName } from "@/lib/data/catalog";
 import type { ProofType, RoadmapMilestone } from "@/lib/types/domain";
@@ -24,11 +26,14 @@ import {
 
 export default function RoadmapPage() {
   const state = useCareerOSState();
+  const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi("/roadmap");
   const { pushToast } = useToast();
 
   const [viewMode, setViewMode] = useState<"trail" | "list">("trail");
   const [selectedMs, setSelectedMs] = useState<RoadmapMilestone | null>(null);
   const [replanDiff, setReplanDiff] = useState<RoadmapDiff | null>(null);
+  const [enriching, setEnriching] = useState(false);
 
   // Proof attachment form inside Milestone Drawer
   const [proofTitle, setProofTitle] = useState("");
@@ -139,6 +144,32 @@ export default function RoadmapPage() {
     pushToast({ tone: "success", title: "Milestone marked done & proof stamped" });
   };
 
+  const handleEnrichWording = async () => {
+    const open = state.milestones.filter((m) => m.status !== "done").slice(0, 12);
+    if (open.length === 0) return;
+    setEnriching(true);
+    const res = await runAi<{
+      milestones: Array<{ id: string; title: string; acceptanceCriteria: string }>;
+    }>("roadmap_enrich", {
+      roleName: blueprint.name,
+      milestones: open.map((m) => ({
+        id: m.id,
+        title: m.title,
+        acceptanceCriteria: m.acceptanceCriteria,
+        skillIds: m.skillIds,
+      })),
+    });
+    setEnriching(false);
+    if (!res.ok) {
+      pushToast({ tone: "error", title: "Could not enrich wording", detail: res.error.message });
+      return;
+    }
+    const validIds = new Set(open.map((m) => m.id));
+    const safeUpdates = res.data.milestones.filter((u) => validIds.has(u.id));
+    await updateMilestonesWording(safeUpdates);
+    pushToast({ tone: "success", title: `Clarified ${safeUpdates.length} milestone(s)` });
+  };
+
   const firstOpenId = state.milestones.find((m) => m.status !== "done")?.id;
 
   return (
@@ -176,6 +207,17 @@ export default function RoadmapPage() {
           <SecondaryButton onClick={() => runReplan()} className="min-h-[40px] text-xs">
             <RefreshCw className="h-3.5 w-3.5" /> Replan
           </SecondaryButton>
+          {health?.aiConfigured && (
+            <SecondaryButton onClick={handleEnrichWording} disabled={enriching} className="min-h-[40px] text-xs">
+              <Sparkles className="h-3.5 w-3.5 text-vermilion" />
+              {enriching ? "Clarifying..." : "Clarify Wording"}
+            </SecondaryButton>
+          )}
+          {enriching && (
+            <SecondaryButton onClick={cancelAi} className="min-h-[40px] text-xs">
+              Cancel
+            </SecondaryButton>
+          )}
         </div>
       </div>
 
@@ -281,7 +323,22 @@ export default function RoadmapPage() {
                   </div>
 
                   {/* Winding SVG Trail Waypoints */}
-                  <div className="mt-4 flex flex-col gap-3">
+                  <div className="relative mt-4 pl-6">
+                    <svg
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-4 left-0 top-4 w-5 text-ink/40"
+                      viewBox="0 0 20 100"
+                      preserveAspectRatio="none"
+                      fill="none"
+                    >
+                      <path
+                        d="M 10 0 Q 18 25, 10 50 Q 2 75, 10 100"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeDasharray="4 3"
+                      />
+                    </svg>
+                    <div className="flex flex-col gap-3">
                     {legMilestones.map((ms, idx) => {
                       const isGate = ms.title.toLowerCase().includes("proof gate");
                       const isCurrent = ms.id === firstOpenId;
@@ -336,6 +393,7 @@ export default function RoadmapPage() {
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 </div>
               </FieldPanel>

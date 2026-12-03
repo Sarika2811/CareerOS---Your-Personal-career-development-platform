@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Hammer, Plus, Sparkles } from "lucide-react";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { saveProject } from "@/lib/db/repositories/careerosRepo";
 import { getSkillName } from "@/lib/data/catalog";
 import type { ProjectRecord } from "@/lib/types/domain";
@@ -33,6 +32,7 @@ export default function BuildPage() {
   const router = useRouter();
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi("/build");
   const { pushToast } = useToast();
 
   const [forgedBriefs, setForgedBriefs] = useState<ForgedBrief[] | null>(null);
@@ -64,25 +64,12 @@ export default function BuildPage() {
     if (!blueprint) return;
     setForging(true);
     const gapSkillIds = (state.coverage?.weakestSkills ?? []).slice(0, 5).map((s) => s.skillId);
-    const ctx = buildContextPack({
-      currentScreen: "/build",
-      profile: state.profile,
-      goals: state.goals,
-      skillStates: state.skillStates,
-      proofs: state.proofs,
-      milestones: state.milestones,
-      projects: state.projects,
-      opportunities: state.opportunities,
-      applications: state.applications,
-      events: state.events,
-    });
-    const res = await callAiTask<{ briefs: ForgedBrief[] }>(
+    const res = await runAi<{ briefs: ForgedBrief[] }>(
       "project_briefs",
       {
         roleName: blueprint.name,
         gapSkillIds: gapSkillIds.length > 0 ? gapSkillIds : blueprint.skills.slice(0, 3).map((s) => s.skillId),
-      },
-      ctx
+      }
     );
     setForging(false);
     if (res.ok) {
@@ -163,10 +150,17 @@ export default function BuildPage() {
           </p>
         </div>
         {blueprint && health?.aiConfigured && (
-          <PrimaryButton onClick={handleForgeAiBriefs} disabled={forging} className="min-h-[40px] text-xs">
-            <Sparkles className="h-4 w-4" />
-            {forging ? "Forging Briefs..." : "Forge Briefs for My Gaps"}
-          </PrimaryButton>
+          <div className="flex gap-2">
+            <PrimaryButton onClick={handleForgeAiBriefs} disabled={forging} className="min-h-[40px] text-xs">
+              <Sparkles className="h-4 w-4" />
+              {forging ? "Forging Briefs..." : "Forge Briefs for My Gaps"}
+            </PrimaryButton>
+            {forging && (
+              <SecondaryButton onClick={cancelAi} className="min-h-[40px] text-xs">
+                Cancel
+              </SecondaryButton>
+            )}
+          </div>
         )}
       </div>
 

@@ -166,7 +166,7 @@ async function main() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ input: t.input, contextPack: { currentScreen: "/today" } }),
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.timeout(45000),
       });
       const json = await res.json();
       if (res.ok && json.ok) {

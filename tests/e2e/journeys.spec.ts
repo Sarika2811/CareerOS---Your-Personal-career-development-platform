@@ -26,7 +26,7 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
     await page.getByRole("button", { name: /Why this\?/i }).click();
     await expect(page.getByText("Factor Breakdown")).toBeVisible();
 
-    // 2. Check Learn & Upskill -> open Skill Dock -> Log Learning proof
+    // 2. Check Learn & Upskill -> open Skill Dock -> Log Learning proof & verify persistence across reload
     await page.goto("/learn/skill/nodejs");
     await page
       .getByPlaceholder(/Explain what/i)
@@ -35,17 +35,22 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
       );
     await page.getByRole("button", { name: /Record L1 Lesson Proof/i }).click();
     await expect(page.getByText(/L1 Lesson Proof recorded/i)).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(/Node\.js & Express study notes/i).first()).toBeVisible();
 
-    // 3. Roadmap -> open Milestone Drawer & verify proof is required
+    // 3. Roadmap -> Trail Map + List View toggle
     await page.goto("/roadmap");
     await expect(page.getByRole("heading", { name: /What's next on the trail/i })).toBeVisible();
+    await page.getByRole("button", { name: /List View/i }).click();
+    await expect(page.locator("table")).toBeVisible();
+    await page.getByRole("button", { name: /Trail Map/i }).click();
 
     // 4. Identity -> Claim Guard blocks unproven skills & offers both remedies
     await page.goto("/identity");
     await expect(page.getByText(/Claim Guard/i).first()).toBeVisible();
     await expect(page.getByRole("button", { name: /Move to Learning/i }).first()).toBeVisible();
 
-    // 5. Jobs -> JD X-ray classifies fit and offers bridge plan
+    // 5. Jobs -> JD X-ray classifies fit + Tracker 6-column Kanban toggle
     await page.goto("/jobs");
     await page
       .getByPlaceholder(/Paste the full internship/i)
@@ -55,11 +60,15 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
     await page.getByRole("button", { name: /Run JD X-ray/i }).click();
     await expect(page.getByText(/Matched Proofs/i)).toBeVisible();
 
+    await page.getByRole("button", { name: /^Tracker \(/i }).click();
+    await expect(page.getByText(/Kanban \(6 Stages\)/i)).toBeVisible();
+    await expect(page.locator("span", { hasText: "Online Assessment" }).first()).toBeVisible();
+
     // 6. Opportunities -> ranked radar visible
     await page.goto("/opportunities");
     await expect(page.getByText(/Google Summer of Code/i).first()).toBeVisible();
 
-    // 7. Agent -> ask /why and apply action card
+    // 7. Agent -> ask /why
     await page.goto("/agent");
     await page.getByRole("button", { name: "/why" }).click();
     await expect(page.getByText(/Deterministic Next Move/i).first()).toBeVisible();
@@ -72,23 +81,36 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
     expect(failedResponses).toEqual([]);
   });
 
-  test("J1: Brand-new student Intake -> Direction Report -> Roadmap", async ({ page }) => {
+  test("J1: Brand-new student Intake -> Direction Report -> Roadmap + Taste Test dispute persistence", async ({
+    page,
+  }) => {
     await page.goto("/start");
     await page.getByPlaceholder(/e\.g\., Ananya/i).fill("Ananya");
     await page.getByRole("button", { name: /Continue/i }).click();
-    // Step 2: pick Python
     await page.getByRole("button", { name: "Python" }).click();
     await page.getByRole("button", { name: /Continue/i }).click();
-    // Step 3: pick 4 scenarios
+
     const optionButtons = page.locator("fieldset button");
     await optionButtons.nth(0).click();
     await optionButtons.nth(4).click();
     await optionButtons.nth(8).click();
     await optionButtons.nth(12).click();
     await page.getByRole("button", { name: /Continue/i }).click();
-    // Step 4: Save
     await page.getByRole("button", { name: /Save & Explore Directions/i }).click();
     await page.waitForURL("**/discover");
+
+    // Take Taste Test & persist dispute note
+    await page.goto("/discover/taste/backend-developer");
+    await page
+      .getByPlaceholder(/Write your findings clearly/i)
+      .fill(
+        "There is SQL injection via template string interpolation, no database transaction wrapping balance updates, and double res.json response sent after the conditional block."
+      );
+    await page.getByRole("button", { name: /Submit Taste Test/i }).click();
+    await expect(page.getByText(/Signal Score:/i)).toBeVisible({ timeout: 20000 });
+    await page.getByPlaceholder(/Disagree with a rubric score/i).fill("Also noticed missing auth middleware");
+    await page.getByRole("button", { name: /Save Note/i }).click();
+    await expect(page.getByText(/Dispute note persisted/i)).toBeVisible();
 
     await page.goto("/discover/report");
     await expect(page.getByText(/Top 3 Career Matches/i)).toBeVisible();
@@ -97,12 +119,27 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
     await expect(page.getByText(/Proof Gate/i).first()).toBeVisible();
   });
 
-  test("Accessibility axe check on key routes", async ({ page }) => {
-    for (const route of ["/", "/today", "/discover", "/roadmap", "/learn", "/identity", "/jobs", "/ledger", "/settings"]) {
+  test("Full WCAG 2.1 AA Accessibility axe check (including color-contrast) on all routes", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000);
+    for (const route of [
+      "/",
+      "/about",
+      "/today",
+      "/discover",
+      "/roadmap",
+      "/learn",
+      "/build",
+      "/opportunities",
+      "/identity",
+      "/jobs",
+      "/agent",
+      "/ledger",
+      "/settings",
+    ]) {
       await page.goto(route);
-      const results = await new AxeBuilder({ page: page as never })
-        .disableRules(["color-contrast"]) // manual WCAG check verified for tokens; keep structural/ARIA strict
-        .analyze();
+      const results = await new AxeBuilder({ page: page as never }).analyze();
       const serious = results.violations.filter(
         (v) => v.impact === "critical" || v.impact === "serious"
       );

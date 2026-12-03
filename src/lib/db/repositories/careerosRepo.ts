@@ -72,6 +72,46 @@ export async function addProof(
   return proof;
 }
 
+export async function saveProofDisputeNote(
+  proofId: string,
+  disputeNote: string,
+  database: CareerOSDatabase = db
+) {
+  const existing = await database.proofs.get(proofId);
+  if (!existing) return false;
+  const aiReview = existing.aiReview
+    ? { ...existing.aiReview, disputeNote: disputeNote.trim() }
+    : {
+        summary: existing.description,
+        score: existing.score,
+        disputeNote: disputeNote.trim(),
+        checkedAt: existing.createdAt,
+      };
+  await database.proofs.update(proofId, { aiReview });
+  await logEvent(
+    existing.sourceModule,
+    "proof_dispute_noted",
+    { proofId, length: disputeNote.trim().length },
+    database
+  );
+  return true;
+}
+
+export async function updateMilestonesWording(
+  updates: Array<{ id: string; title: string; acceptanceCriteria: string }>,
+  database: CareerOSDatabase = db
+) {
+  await database.transaction("rw", database.milestones, database.events, async () => {
+    for (const u of updates) {
+      await database.milestones.update(u.id, {
+        title: u.title,
+        acceptanceCriteria: u.acceptanceCriteria,
+      });
+    }
+    await logEvent("roadmap", "milestones_enriched", { count: updates.length }, database);
+  });
+}
+
 export async function saveProfileAndClaims(
   profile: StudentProfile,
   claimedSkillIds: string[],

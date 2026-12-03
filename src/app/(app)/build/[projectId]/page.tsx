@@ -5,9 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, CheckCircle2, FileText, GitBranch, Sparkles } from "lucide-react";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { addProof, saveProject } from "@/lib/db/repositories/careerosRepo";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
 import { getSkillName } from "@/lib/data/catalog";
 import { GitHubRepoUrlRegex } from "@/lib/types/schemas";
 import type { Proof } from "@/lib/types/domain";
@@ -46,6 +45,7 @@ export default function ProjectWorkspacePage() {
   const params = useParams<{ projectId: string }>();
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi(`/build/${params.projectId}`);
   const { pushToast } = useToast();
 
   const project = state.projects.find((p) => p.id === params.projectId);
@@ -131,19 +131,7 @@ export default function ProjectWorkspacePage() {
       let verification: Proof["verification"] = "link_present";
 
       if (health?.aiConfigured) {
-        const ctx = buildContextPack({
-          currentScreen: `/build/${project.id}`,
-          profile: state.profile,
-          goals: state.goals,
-          skillStates: state.skillStates,
-          proofs: state.proofs,
-          milestones: state.milestones,
-          projects: state.projects,
-          opportunities: state.opportunities,
-          applications: state.applications,
-          events: state.events,
-        });
-        const aiRes = await callAiTask<RepoReviewAiResult>(
+        const aiRes = await runAi<RepoReviewAiResult>(
           "repo_review",
           {
             repoMeta: ghJson.repo,
@@ -152,8 +140,7 @@ export default function ProjectWorkspacePage() {
             readmeSnippet: ghJson.readmeSnippet.slice(0, 10_000),
             recentCommitDates: ghJson.recentCommitDates,
             allowedSkillIds: project.skillIds,
-          },
-          ctx
+          }
         );
         if (aiRes.ok) {
           finalReview = aiRes.data;
@@ -308,6 +295,11 @@ export default function ProjectWorkspacePage() {
             <GitBranch className="h-4 w-4" />
             {reviewing ? "Inspecting GitHub Repo..." : "Run Repo Review"}
           </PrimaryButton>
+          {reviewing && (
+            <SecondaryButton onClick={cancelAi} className="min-h-[38px] text-xs">
+              Cancel
+            </SecondaryButton>
+          )}
         </div>
 
         {reviewError && <ErrorBanner title="Repo Review Error" message={reviewError} />}

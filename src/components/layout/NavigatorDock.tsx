@@ -5,8 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import ReactMarkdown from "react-markdown";
 import { Bot, Check, Send, Sparkles, X, ChevronDown } from "lucide-react";
 import { useCareerOSState, useHealthStatus, useOnlineStatus } from "@/lib/hooks/useAppState";
-import { buildContextPack } from "@/lib/context/buildContextPack";
-import { callAiTask, filterValidBecauseIds } from "@/lib/ai/client";
+import { useContextPack } from "@/lib/hooks/useContextPack";
+import { filterValidBecauseIds } from "@/lib/ai/client";
 import {
   addProof,
   addSingleMilestone,
@@ -40,6 +40,7 @@ export function NavigatorPanel({
   const state = useCareerOSState();
   const health = useHealthStatus();
   const online = useOnlineStatus();
+  const contextPack = useContextPack(pathname);
   const { pushToast } = useToast();
 
   const [input, setInput] = useState("");
@@ -220,6 +221,34 @@ export function NavigatorPanel({
       };
     }
 
+    if (trimmed === "/replan") {
+      const doneCount = state.milestones.filter((m) => m.status === "done").length;
+      const openHours = state.milestones
+        .filter((m) => m.status !== "done")
+        .reduce((acc, m) => acc + m.estHours, 0);
+      const weeklyHours = state.profile?.constraints.hoursPerWeek ?? 8;
+      const estWeeks = Math.ceil(openHours / Math.max(1, weeklyHours));
+      return {
+        id: `m-${Date.now()}-a`,
+        role: "assistant",
+        content: `You have **${doneCount}/${state.milestones.length}** milestones completed and **${openHours}h** remaining across active work. At **${weeklyHours}h/week**, you need roughly **${estWeeks} week(s)**. Open **Roadmap** to toggle Reality Check and rebalance into smaller sessions.`,
+        because: state.milestones.filter((m) => m.status !== "done").slice(0, 3).map((m) => m.id),
+        actions: nm
+          ? [
+              {
+                id: `act-${Date.now()}-replan`,
+                type: "replan",
+                title: "Rebalance roadmap to current hours/week",
+                rationale: `Recalculates open milestones around ${weeklyHours}h/week.`,
+                because: filterValidBecauseIds(nm.becauseIds, validIds),
+                payload: {},
+              },
+            ]
+          : undefined,
+        ts: new Date().toISOString(),
+      };
+    }
+
     if (trimmed === "/pivot") {
       const backupBp = state.backupGoal ? getBlueprint(state.backupGoal.roleId) : undefined;
       return {
@@ -267,8 +296,9 @@ export function NavigatorPanel({
     await persistMessages(nextHistory);
     if (!overrideText) setInput("");
 
-    // If AI unavailable or offline, immediately reply deterministically without faking AI
-    if (!online || (health && !health.aiConfigured)) {
+    // Explicit deterministic slash commands answer from live ledger math; free-form queries go to Gemini AI.
+    const isDeterministicSlash = ["/why", "/replan", "/pivot", "/review-week"].includes(text);
+    if (isDeterministicSlash || !online || (health && !health.aiConfigured)) {
       const fallback = buildDeterministicReply(text);
       await persistMessages([...nextHistory, fallback]);
       return;
@@ -278,51 +308,89 @@ export function NavigatorPanel({
     const ctrl = new AbortController();
     setAbortCtrl(ctrl);
 
-    const ctx = buildContextPack({
-      currentScreen: pathname,
-      profile: state.profile,
-      goals: state.goals,
-      skillStates: state.skillStates,
-      proofs: state.proofs,
-      milestones: state.milestones,
-      projects: state.projects,
-      opportunities: state.opportunities,
-      applications: state.applications,
-      events: state.events,
-    });
+    let parsedResult: {
+      ok: boolean;
+      data?: { reply: string; because: string[]; actions: AgentActionProposal[] };
+      error?: { message: string };
+    } = { ok: false, error: { message: "Stream interrupted" } };
 
-    const res = await callAiTask<{
-      reply: string;
-      because: string[];
-      actions: AgentActionProposal[];
-    }>(
-      "agent_chat",
-      {
-        message: text,
-        history: nextHistory.slice(-6).map((m) => ({ role: m.role, content: m.content })),
-        nextMove: state.nextMove.top as unknown as Record<string, unknown> | null,
-      },
-      ctx,
-      ctrl.signal
-    );
+    try {
+      const response = await fetch("/api/ai/agent_chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({
+          input: {
+            message: text,
+            history: nextHistory.slice(-10).map((m) => ({ role: m.role, content: m.content })),
+            nextMove: state.nextMove.top as unknown as Record<string, unknown> | null,
+          },
+          contextPack,
+        }),
+        signal: ctrl.signal,
+      });
+
+      const contentType = response.headers.get("content-type") || "";
+      if (response.ok && contentType.includes("text/event-stream") && response.body) {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+        }
+        const dataLine = buffer
+          .split("\n")
+          .find((l) => l.startsWith("data: "));
+        if (dataLine) {
+          const json = JSON.parse(dataLine.slice(6));
+          if (json?.ok) parsedResult = { ok: true, data: json.data };
+        }
+      } else {
+        const json = await response.json().catch(() => null);
+        if (response.ok && json?.ok) {
+          parsedResult = { ok: true, data: json.data };
+        } else {
+          parsedResult = {
+            ok: false,
+            error: { message: json?.message || `Request failed (${response.status})` },
+          };
+        }
+      }
+    } catch (err) {
+      parsedResult = {
+        ok: false,
+        error: {
+          message:
+            err instanceof DOMException && err.name === "AbortError"
+              ? "Request cancelled by user."
+              : err instanceof Error
+                ? err.message
+                : "Network error.",
+        },
+      };
+    }
 
     setSending(false);
     setAbortCtrl(null);
 
-    if (!res.ok) {
+    if (!parsedResult.ok || !parsedResult.data) {
       const fallback = buildDeterministicReply(text);
-      fallback.content = `_${res.error.message}_\n\n${fallback.content}`;
+      fallback.content = `_${parsedResult.error?.message || "AI unavailable"}_\n\n${fallback.content}`;
       await persistMessages([...nextHistory, fallback]);
       return;
     }
 
-    const validBecause = filterValidBecauseIds(res.data.because, validIds);
+    const validBecause = filterValidBecauseIds(parsedResult.data.because, validIds);
     const assistantMsg: ChatMessage = {
       id: `m-${Date.now()}-a`,
       role: "assistant",
-      content: res.data.reply,
+      content: parsedResult.data.reply,
       because: validBecause,
-      actions: (res.data.actions ?? []).map((a) => ({
+      actions: (parsedResult.data.actions ?? []).map((a) => ({
         ...a,
         because: filterValidBecauseIds(a.because, validIds),
       })),

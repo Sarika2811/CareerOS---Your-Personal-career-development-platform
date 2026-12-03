@@ -6,8 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, CheckCircle2, Compass, FlaskConical, Sparkles } from "lucide-react";
 import { BLUEPRINTS, PRIMARY_P0_ROLE_IDS, SKILLS } from "@/lib/data/catalog";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { replaceRoadmap, setCareerGoals } from "@/lib/db/repositories/careerosRepo";
 import { generateRoadmap } from "@/lib/engines/scheduler";
 import type { RoleBlueprint } from "@/lib/types/domain";
@@ -24,6 +23,7 @@ export default function DiscoverPage() {
   const router = useRouter();
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi("/discover");
   const { pushToast } = useToast();
 
   const [customRole, setCustomRole] = useState("");
@@ -42,26 +42,12 @@ export default function DiscoverPage() {
     if (!customRole.trim()) return;
     setGeneratingCustom(true);
 
-    const ctx = buildContextPack({
-      currentScreen: "/discover",
-      profile: state.profile,
-      goals: state.goals,
-      skillStates: state.skillStates,
-      proofs: state.proofs,
-      milestones: state.milestones,
-      projects: state.projects,
-      opportunities: state.opportunities,
-      applications: state.applications,
-      events: state.events,
-    });
-
-    const res = await callAiTask<RoleBlueprint>(
+    const res = await runAi<RoleBlueprint>(
       "custom_blueprint",
       {
         customRoleName: customRole.trim(),
         validSkillIds: SKILLS.map((s) => s.id),
-      },
-      ctx
+      }
     );
 
     setGeneratingCustom(false);
@@ -205,6 +191,11 @@ export default function DiscoverPage() {
             <Sparkles className="h-4 w-4 text-vermilion" />
             {generatingCustom ? "Generating..." : "Generate Custom Blueprint"}
           </SecondaryButton>
+          {generatingCustom && (
+            <SecondaryButton onClick={cancelAi} className="min-h-[40px] text-xs">
+              Cancel
+            </SecondaryButton>
+          )}
         </form>
         {!health?.aiConfigured && (
           <p className="mt-2 font-mono text-[11px] text-ochre-text">

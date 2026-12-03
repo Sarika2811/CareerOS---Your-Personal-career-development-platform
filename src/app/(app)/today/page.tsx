@@ -4,9 +4,8 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarCheck2, HelpCircle, Sparkles, Compass } from "lucide-react";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { loadSampleStudent } from "@/lib/db/repositories/careerosRepo";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
 import { getSkillName } from "@/lib/data/catalog";
 import {
   FieldPanel,
@@ -21,6 +20,7 @@ import {
 export default function TodayPage() {
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi("/today");
   const [showWhy, setShowWhy] = useState(false);
   const [aiRationale, setAiRationale] = useState<string | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
@@ -68,19 +68,7 @@ export default function TodayPage() {
   const handleExplainAi = async () => {
     if (!nm) return;
     setLoadingAi(true);
-    const ctx = buildContextPack({
-      currentScreen: "/today",
-      profile: state.profile,
-      goals: state.goals,
-      skillStates: state.skillStates,
-      proofs: state.proofs,
-      milestones: state.milestones,
-      projects: state.projects,
-      opportunities: state.opportunities,
-      applications: state.applications,
-      events: state.events,
-    });
-    const res = await callAiTask<{ rationale: string }>("next_move_explain", { candidate: nm }, ctx);
+    const res = await runAi<{ rationale: string }>("next_move_explain", { candidate: nm });
     setLoadingAi(false);
     if (res.ok) setAiRationale(res.data.rationale);
     else setAiRationale(`AI unavailable: ${res.error.message}`);
@@ -126,6 +114,23 @@ export default function TodayPage() {
                   {nm.title}
                 </h2>
                 <p className="max-w-[65ch] text-sm text-ink-soft">{nm.summary}</p>
+                {nm.splitIntoSessions && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="font-mono text-[11px] uppercase text-lake">
+                      Suggested split:
+                    </span>
+                    {Array.from({ length: Math.min(4, Math.max(2, Math.ceil(nm.effortHours / 2))) }).map(
+                      (_, idx) => (
+                        <span
+                          key={idx}
+                          className="border border-lake/50 bg-paper-deep px-2 py-0.5 font-mono text-[11px]"
+                        >
+                          Session {idx + 1} (~{Math.max(1, Math.round(nm.effortHours / Math.min(4, Math.max(2, Math.ceil(nm.effortHours / 2)))))}h)
+                        </span>
+                      )
+                    )}
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-3">
                   <Link href={nm.actionHref}>
@@ -190,14 +195,25 @@ export default function TodayPage() {
                         {aiRationale ? (
                           <p className="text-ink">{aiRationale}</p>
                         ) : (
-                          <button
-                            type="button"
-                            onClick={handleExplainAi}
-                            disabled={loadingAi}
-                            className="font-mono text-[11px] font-semibold text-vermilion underline"
-                          >
-                            {loadingAi ? "Generating summary..." : "Ask Gemini for a 2-sentence plain rationale"}
-                          </button>
+                          <div className="flex items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={handleExplainAi}
+                              disabled={loadingAi}
+                              className="font-mono text-[11px] font-semibold text-vermilion underline"
+                            >
+                              {loadingAi ? "Generating summary..." : "Ask Gemini for a 2-sentence plain rationale"}
+                            </button>
+                            {loadingAi && (
+                              <button
+                                type="button"
+                                onClick={cancelAi}
+                                className="font-mono text-[11px] text-ink-soft underline"
+                              >
+                                Cancel
+                              </button>
+                            )}
+                          </div>
                         )}
                       </div>
                     )}

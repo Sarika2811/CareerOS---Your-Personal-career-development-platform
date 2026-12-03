@@ -7,9 +7,8 @@ import { ArrowLeft, CheckCircle2, Sparkles } from "lucide-react";
 import { getBlueprint } from "@/lib/data/catalog";
 import { countWords } from "@/lib/engines/skillLevels";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
-import { addProof } from "@/lib/db/repositories/careerosRepo";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
+import { addProof, saveProofDisputeNote } from "@/lib/db/repositories/careerosRepo";
 import type { Proof } from "@/lib/types/domain";
 import {
   FieldPanel,
@@ -37,6 +36,7 @@ export default function TasteTestRunnerPage() {
   const router = useRouter();
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi(`/discover/taste/${params.roleId}`);
   const { pushToast } = useToast();
 
   const blueprint = getBlueprint(params.roleId);
@@ -98,20 +98,7 @@ export default function TasteTestRunnerPage() {
 
     setSubmitting(true);
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: `/discover/taste/${blueprint.id}`,
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-
-      const res = await callAiTask<GradeResult>(
+      const res = await runAi<GradeResult>(
         "taste_test_grade",
         {
           roleId: blueprint.id,
@@ -119,8 +106,7 @@ export default function TasteTestRunnerPage() {
           snippet: taste.contextSnippet,
           rubric: taste.rubric,
           studentAnswer: answer.trim(),
-        },
-        ctx
+        }
       );
 
       if (res.ok) {
@@ -210,10 +196,17 @@ export default function TasteTestRunnerPage() {
             <span className="text-xs text-ink-soft">
               Note: Taste Tests guide career fit and never inflate skill levels.
             </span>
-            <PrimaryButton type="submit" disabled={submitting}>
-              <Sparkles className="h-4 w-4" />
-              {submitting ? "Evaluating..." : "Submit Taste Test"}
-            </PrimaryButton>
+            <div className="flex items-center gap-2">
+              {submitting && (
+                <SecondaryButton onClick={cancelAi} className="min-h-[40px] text-xs">
+                  Cancel AI
+                </SecondaryButton>
+              )}
+              <PrimaryButton type="submit" disabled={submitting}>
+                <Sparkles className="h-4 w-4" />
+                {submitting ? "Evaluating..." : "Submit Taste Test"}
+              </PrimaryButton>
+            </div>
           </div>
         </FieldPanel>
       </form>
@@ -265,9 +258,11 @@ export default function TasteTestRunnerPage() {
                     className="min-h-[38px] flex-1 border border-ink bg-paper px-2.5"
                   />
                   <SecondaryButton
-                    onClick={() =>
-                      pushToast({ tone: "info", title: "Note saved", detail: disputeNote || "Recorded" })
-                    }
+                    onClick={async () => {
+                      if (!savedProofId || !disputeNote.trim()) return;
+                      await saveProofDisputeNote(savedProofId, disputeNote);
+                      pushToast({ tone: "success", title: "Dispute note persisted to Proof Ledger", detail: disputeNote });
+                    }}
                     className="min-h-[38px] px-3 py-1 text-xs"
                   >
                     Save Note

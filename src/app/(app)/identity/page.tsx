@@ -5,12 +5,11 @@ import { Download, Printer, ShieldAlert, Sparkles } from "lucide-react";
 import { BLUEPRINTS, getBlueprint, getSkillName } from "@/lib/data/catalog";
 import { evaluateClaimGuard } from "@/lib/engines/claimGuard";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import {
   addSingleMilestone,
   getOrUpdateSettings,
 } from "@/lib/db/repositories/careerosRepo";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
 import {
   FieldPanel,
   MonoLabel,
@@ -50,6 +49,7 @@ function escapeHtml(str: string): string {
 export default function IdentityPage() {
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi("/identity");
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<"resume" | "linkedin" | "portfolio">("resume");
@@ -135,19 +135,7 @@ export default function IdentityPage() {
 
     setComposing(true);
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: "/identity",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<ResumeComposeResult>(
+      const res = await runAi<ResumeComposeResult>(
         "resume_compose",
         {
           targetRole: blueprint.name,
@@ -160,8 +148,7 @@ export default function IdentityPage() {
             skillIds: p.skillIds,
           })),
           customMetrics,
-        },
-        ctx
+        }
       );
       if (res.ok) {
         setResumeDraft(res.data);
@@ -220,19 +207,7 @@ export default function IdentityPage() {
   const handleGenerateLinkedin = async () => {
     setGeneratingLinkedin(true);
     if (health?.aiConfigured && eligibleProofs.length > 0) {
-      const ctx = buildContextPack({
-        currentScreen: "/identity",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<LinkedinKitResult>(
+      const res = await runAi<LinkedinKitResult>(
         "linkedin_kit",
         {
           targetRole: blueprint.name,
@@ -242,8 +217,7 @@ export default function IdentityPage() {
             description: p.description,
             skillIds: p.skillIds,
           })),
-        },
-        ctx
+        }
       );
       if (res.ok) {
         setLinkedinDraft(res.data);
@@ -477,10 +451,17 @@ export default function IdentityPage() {
               )}
             </div>
 
-            <PrimaryButton onClick={handleComposeResume} disabled={composing} className="w-full">
-              <Sparkles className="h-4 w-4" />
-              {composing ? "Composing from proofs..." : "Generate Proof-Backed Resume"}
-            </PrimaryButton>
+            <div className="flex gap-2">
+              <PrimaryButton onClick={handleComposeResume} disabled={composing} className="flex-1">
+                <Sparkles className="h-4 w-4" />
+                {composing ? "Composing from proofs..." : "Generate Proof-Backed Resume"}
+              </PrimaryButton>
+              {composing && (
+                <SecondaryButton onClick={cancelAi} className="text-xs">
+                  Cancel
+                </SecondaryButton>
+              )}
+            </div>
 
             <div className="flex gap-2">
               <SecondaryButton onClick={() => window.print()} className="flex-1 text-xs">
@@ -588,10 +569,17 @@ export default function IdentityPage() {
               <MonoLabel>LinkedIn Kit (Manual Copy · No LinkedIn Integration)</MonoLabel>
               <h2 className="font-display text-xl font-bold">Profile Text from Verified Proofs</h2>
             </div>
-            <PrimaryButton onClick={handleGenerateLinkedin} disabled={generatingLinkedin}>
-              <Sparkles className="h-4 w-4" />
-              {generatingLinkedin ? "Drafting..." : "Draft LinkedIn Kit"}
-            </PrimaryButton>
+            <div className="flex gap-2">
+              <PrimaryButton onClick={handleGenerateLinkedin} disabled={generatingLinkedin}>
+                <Sparkles className="h-4 w-4" />
+                {generatingLinkedin ? "Drafting..." : "Draft LinkedIn Kit"}
+              </PrimaryButton>
+              {generatingLinkedin && (
+                <SecondaryButton onClick={cancelAi} className="text-xs">
+                  Cancel
+                </SecondaryButton>
+              )}
+            </div>
           </div>
 
           {linkedinDraft && (

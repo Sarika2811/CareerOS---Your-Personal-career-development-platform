@@ -4,8 +4,7 @@ import React, { useState } from "react";
 import { CalendarCheck2 } from "lucide-react";
 import { NavigatorPanel } from "@/components/layout/NavigatorDock";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
-import { buildContextPack } from "@/lib/context/buildContextPack";
-import { callAiTask } from "@/lib/ai/client";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { replaceRoadmap, saveWeeklyReview } from "@/lib/db/repositories/careerosRepo";
 import { generateRoadmap, diffRoadmap } from "@/lib/engines/scheduler";
 import {
@@ -19,6 +18,7 @@ import {
 export default function AgentPage() {
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi } = useCancellableAi("/agent");
   const { pushToast } = useToast();
 
   const [unloggedWork, setUnloggedWork] = useState("");
@@ -38,27 +38,14 @@ export default function AgentPage() {
 
     let summary = `Shipped ${recentShipped.length} proof(s) across ${hoursLogged}h this week.`;
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: "/agent",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<{ summary: string; nextWeekFocus: string }>(
+      const res = await runAi<{ summary: string; nextWeekFocus: string }>(
         "weekly_review_summary",
         {
           shippedTitles: recentShipped.map((p) => p.title),
           unloggedWork,
           blockers,
           hoursLogged,
-        },
-        ctx
+        }
       );
       if (res.ok) {
         summary = `${res.data.summary} Next week: ${res.data.nextWeekFocus}`;

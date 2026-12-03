@@ -14,14 +14,13 @@ import {
 import { SKILLS, getBlueprint, getSkillName } from "@/lib/data/catalog";
 import { computeJdFit, extractJdDeterministic } from "@/lib/engines/jdFit";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import {
   addProof,
   addSingleMilestone,
   saveApplication,
   saveInterviewSession,
 } from "@/lib/db/repositories/careerosRepo";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
 import type {
   ApplicationRecord,
   ApplicationStage,
@@ -52,9 +51,11 @@ const STAGES: ApplicationStage[] = [
 export default function JobsPage() {
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi("/jobs");
   const { pushToast } = useToast();
 
   const [tab, setTab] = useState<"xray" | "find" | "tracker" | "interview">("xray");
+  const [trackerView, setTrackerView] = useState<"kanban" | "list">("kanban");
 
   // Find tab
   const [jobQuery, setJobQuery] = useState("");
@@ -137,22 +138,9 @@ export default function JobsPage() {
     let extracted = extractJdDeterministic(jdText, validSkillIds);
 
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: "/jobs",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<typeof extracted>(
+      const res = await runAi<typeof extracted>(
         "jd_xray",
-        { jdText: jdText.trim(), validSkillIds },
-        ctx
+        { jdText: jdText.trim(), validSkillIds }
       );
       if (res.ok) extracted = res.data;
     }
@@ -233,19 +221,7 @@ export default function JobsPage() {
     ];
 
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: "/jobs",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<{
+      const res = await runAi<{
         lessons: string[];
         proposedActions: Array<{ title: string; skillIds: string[]; estHours: number }>;
       }>(
@@ -257,8 +233,7 @@ export default function JobsPage() {
           hardestPart: debriefQ2,
           feedbackReceived: debriefQ3,
           validSkillIds: SKILLS.map((s) => s.id),
-        },
-        ctx
+        }
       );
       if (res.ok) {
         lessons = res.data.lessons;
@@ -299,19 +274,7 @@ export default function JobsPage() {
     let questions: InterviewQuestionItem[] = [];
 
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: "/jobs",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<{ questions: InterviewQuestionItem[] }>(
+      const res = await runAi<{ questions: InterviewQuestionItem[] }>(
         "interview_next",
         {
           roleName: blueprint.name,
@@ -322,8 +285,7 @@ export default function JobsPage() {
             description: p.description,
             skillIds: p.skillIds,
           })),
-        },
-        ctx
+        }
       );
       if (res.ok) questions = res.data.questions;
     }
@@ -397,19 +359,7 @@ export default function JobsPage() {
     let feedback = "Recorded answer. Cite specific files, functions, or metrics for stronger evidence.";
 
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: "/jobs",
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<{
+      const res = await runAi<{
         clarity: number;
         depth: number;
         correctness: number;
@@ -417,8 +367,7 @@ export default function JobsPage() {
         feedback: string;
       }>(
         "interview_score",
-        { question: q.question, answer: interviewAnswer.trim(), targetSkillId: q.targetSkillId },
-        ctx
+        { question: q.question, answer: interviewAnswer.trim(), targetSkillId: q.targetSkillId }
       );
       if (res.ok) {
         scores = {
@@ -552,10 +501,17 @@ export default function JobsPage() {
               />
               <div className="flex items-center justify-between text-xs text-ink-soft">
                 <span>{jdText.length}/12,000 chars</span>
-                <PrimaryButton type="submit" disabled={analyzingJd}>
-                  <ScanSearch className="h-4 w-4" />
-                  {analyzingJd ? "Scanning..." : "Run JD X-ray"}
-                </PrimaryButton>
+                <div className="flex gap-2">
+                  {analyzingJd && (
+                    <SecondaryButton onClick={cancelAi} className="min-h-[40px] text-xs">
+                      Cancel
+                    </SecondaryButton>
+                  )}
+                  <PrimaryButton type="submit" disabled={analyzingJd}>
+                    <ScanSearch className="h-4 w-4" />
+                    {analyzingJd ? "Scanning..." : "Run JD X-ray"}
+                  </PrimaryButton>
+                </div>
               </div>
             </form>
           </FieldPanel>
@@ -740,49 +696,131 @@ export default function JobsPage() {
               </p>
             </FieldPanel>
           ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {state.applications.map((app) => (
-                <FieldPanel key={app.id} className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <MonoLabel>{app.company}</MonoLabel>
-                      <h3 className="font-display text-lg font-bold">{app.roleTitle}</h3>
-                      {app.followUpDate && (
-                        <p className="font-mono text-[11px] text-lake">
-                          Follow-up due: {app.followUpDate}
-                        </p>
-                      )}
-                    </div>
-                    <select
-                      aria-label={`Stage for ${app.roleTitle}`}
-                      value={app.stage}
-                      onChange={(e) => handleMoveStage(app, e.target.value as ApplicationStage)}
-                      className="min-h-[36px] border border-ink bg-paper-deep px-2 font-mono text-xs"
-                    >
-                      {STAGES.map((st) => (
-                        <option key={st} value={st}>
-                          {st}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <MonoLabel>Application Pipeline ({state.applications.length})</MonoLabel>
+                <div className="flex border border-ink">
+                  <button
+                    type="button"
+                    onClick={() => setTrackerView("kanban")}
+                    className={`min-h-[34px] px-2.5 text-xs font-semibold ${
+                      trackerView === "kanban" ? "bg-ink text-paper" : "bg-paper text-ink"
+                    }`}
+                  >
+                    Kanban (6 Stages)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTrackerView("list")}
+                    className={`min-h-[34px] border-l border-ink px-2.5 text-xs font-semibold ${
+                      trackerView === "list" ? "bg-ink text-paper" : "bg-paper text-ink"
+                    }`}
+                  >
+                    List
+                  </button>
+                </div>
+              </div>
 
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone/40 pt-2.5 text-xs">
-                    <span className="font-mono text-ink-soft">
-                      Updated {app.updatedAt.slice(0, 10)} · {app.stageHistory.length} stage(s)
-                    </span>
-                    {(app.stage === "Interview" || app.stage === "Closed") && (
-                      <SecondaryButton
-                        onClick={() => setDebriefApp(app)}
-                        className="min-h-[34px] px-2.5 py-1 text-xs"
-                      >
-                        <MessageSquareText className="h-3.5 w-3.5 text-vermilion" />
-                        {app.debriefJson ? "View Debrief" : "Debrief Outcome"}
-                      </SecondaryButton>
-                    )}
-                  </div>
-                </FieldPanel>
-              ))}
+              {trackerView === "kanban" ? (
+                <div className="grid gap-3 overflow-x-auto pb-2 md:grid-cols-3 xl:grid-cols-6">
+                  {STAGES.map((stageCol) => {
+                    const colApps = state.applications.filter((a) => a.stage === stageCol);
+                    return (
+                      <div key={stageCol} className="min-w-[200px] border border-ink bg-paper-deep/60 p-2.5">
+                        <div className="flex items-center justify-between border-b border-ink pb-1.5">
+                          <span className="font-mono text-[11px] font-bold uppercase text-ink">
+                            {stageCol}
+                          </span>
+                          <span className="font-mono text-[11px] text-ink-soft">{colApps.length}</span>
+                        </div>
+                        <div className="mt-2 space-y-2">
+                          {colApps.length === 0 ? (
+                            <p className="py-3 text-center font-mono text-[10px] text-ink-soft">Empty</p>
+                          ) : (
+                            colApps.map((app) => (
+                              <div key={app.id} className="border border-ink bg-paper p-2.5 text-xs">
+                                <p className="font-mono text-[10px] uppercase text-ink-soft">{app.company}</p>
+                                <p className="font-semibold text-ink">{app.roleTitle}</p>
+                                {app.followUpDate && (
+                                  <p className="mt-0.5 font-mono text-[10px] text-lake">
+                                    Follow-up: {app.followUpDate}
+                                  </p>
+                                )}
+                                <select
+                                  aria-label={`Stage for ${app.roleTitle}`}
+                                  value={app.stage}
+                                  onChange={(e) => handleMoveStage(app, e.target.value as ApplicationStage)}
+                                  className="mt-2 min-h-[32px] w-full border border-ink bg-paper-deep px-1.5 font-mono text-[11px]"
+                                >
+                                  {STAGES.map((st) => (
+                                    <option key={st} value={st}>
+                                      {st}
+                                    </option>
+                                  ))}
+                                </select>
+                                {(app.stage === "Interview" || app.stage === "Closed") && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setDebriefApp(app)}
+                                    className="mt-1.5 font-mono text-[11px] font-semibold text-vermilion underline"
+                                  >
+                                    {app.debriefJson ? "View Debrief" : "Debrief Outcome"}
+                                  </button>
+                                )}
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid gap-3 md:grid-cols-2">
+                  {state.applications.map((app) => (
+                    <FieldPanel key={app.id} className="p-4">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <MonoLabel>{app.company}</MonoLabel>
+                          <h3 className="font-display text-lg font-bold">{app.roleTitle}</h3>
+                          {app.followUpDate && (
+                            <p className="font-mono text-[11px] text-lake">
+                              Follow-up due: {app.followUpDate}
+                            </p>
+                          )}
+                        </div>
+                        <select
+                          aria-label={`Stage for ${app.roleTitle}`}
+                          value={app.stage}
+                          onChange={(e) => handleMoveStage(app, e.target.value as ApplicationStage)}
+                          className="min-h-[36px] border border-ink bg-paper-deep px-2 font-mono text-xs"
+                        >
+                          {STAGES.map((st) => (
+                            <option key={st} value={st}>
+                              {st}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-stone/40 pt-2.5 text-xs">
+                        <span className="font-mono text-ink-soft">
+                          Updated {app.updatedAt.slice(0, 10)} · {app.stageHistory.length} stage(s)
+                        </span>
+                        {(app.stage === "Interview" || app.stage === "Closed") && (
+                          <SecondaryButton
+                            onClick={() => setDebriefApp(app)}
+                            className="min-h-[34px] px-2.5 py-1 text-xs"
+                          >
+                            <MessageSquareText className="h-3.5 w-3.5 text-vermilion" />
+                            {app.debriefJson ? "View Debrief" : "Debrief Outcome"}
+                          </SecondaryButton>
+                        )}
+                      </div>
+                    </FieldPanel>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 

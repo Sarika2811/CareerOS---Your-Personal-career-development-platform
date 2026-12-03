@@ -11,16 +11,16 @@ import {
   getSkillName,
 } from "@/lib/data/catalog";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
+import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { countWords } from "@/lib/engines/skillLevels";
 import { getDeterministicCheckpointQuestions } from "@/lib/engines/checkpointFallback";
 import {
   addProof,
   completeMilestoneWithProof,
   getCachedCheckpoint,
+  saveProofDisputeNote,
   setCachedCheckpoint,
 } from "@/lib/db/repositories/careerosRepo";
-import { callAiTask } from "@/lib/ai/client";
-import { buildContextPack } from "@/lib/context/buildContextPack";
 import type { CheckpointQuestion, Proof } from "@/lib/types/domain";
 import {
   FieldPanel,
@@ -39,6 +39,7 @@ export default function SkillDockPage() {
 
   const state = useCareerOSState();
   const health = useHealthStatus();
+  const { run: runAi, cancel: cancelAi } = useCancellableAi(`/learn/skill/${skillId}`);
   const { pushToast } = useToast();
 
   // Log Learning (L1)
@@ -58,6 +59,7 @@ export default function SkillDockPage() {
     score: number;
     passed: boolean;
     aiChecked: boolean;
+    proofId?: string;
     feedback: Array<{ prompt: string; detail: string; quote?: string }>;
   } | null>(null);
   const [disputeNote, setDisputeNote] = useState("");
@@ -121,37 +123,26 @@ export default function SkillDockPage() {
     }
   };
 
-  const handleStartCheckpoint = async () => {
+  const handleStartCheckpoint = async (forceRefresh = false) => {
     setLoadingQuiz(true);
     setQuizOutcome(null);
     setMcqAnswers({});
     setShortAnswers({});
 
     const targetLevel = bpSkill?.requiredLevel ?? 2;
-    const cached = await getCachedCheckpoint(skill.id, targetLevel);
-    if (cached && cached.questions.length === 5) {
-      setQuestions(cached.questions);
-      setLoadingQuiz(false);
-      return;
+    if (!forceRefresh) {
+      const cached = await getCachedCheckpoint(skill.id, targetLevel);
+      if (cached && cached.questions.length === 5) {
+        setQuestions(cached.questions);
+        setLoadingQuiz(false);
+        return;
+      }
     }
 
     if (health?.aiConfigured) {
-      const ctx = buildContextPack({
-        currentScreen: `/learn/skill/${skill.id}`,
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-      const res = await callAiTask<{ questions: CheckpointQuestion[] }>(
+      const res = await runAi<{ questions: CheckpointQuestion[] }>(
         "checkpoint_generate",
-        { skillId: skill.id, skillName: skill.name, targetLevel },
-        ctx
+        { skillId: skill.id, skillName: skill.name, targetLevel }
       );
       if (res.ok && res.data.questions.length === 5) {
         await setCachedCheckpoint({
@@ -210,20 +201,7 @@ export default function SkillDockPage() {
     let aiChecked = false;
 
     if (health?.aiConfigured && shorts.length > 0) {
-      const ctx = buildContextPack({
-        currentScreen: `/learn/skill/${skill.id}`,
-        profile: state.profile,
-        goals: state.goals,
-        skillStates: state.skillStates,
-        proofs: state.proofs,
-        milestones: state.milestones,
-        projects: state.projects,
-        opportunities: state.opportunities,
-        applications: state.applications,
-        events: state.events,
-      });
-
-      const res = await callAiTask<{
+      const res = await runAi<{
         shortAnswers: Array<{
           questionId: string;
           score: number;
@@ -241,8 +219,7 @@ export default function SkillDockPage() {
             rubric: q.rubric || "Clear accurate technical explanation",
             answer: shortAnswers[q.id] || "",
           })),
-        },
-        ctx
+        }
       );
 
       if (res.ok) {
@@ -280,13 +257,11 @@ export default function SkillDockPage() {
 
     const totalScore = Math.round(mcqPoints + shortPoints);
     const passed = totalScore >= 70;
-
-    setQuizOutcome({ score: totalScore, passed, aiChecked, feedback });
-    setGradingQuiz(false);
+    const proofId = `proof-chk-${skill.id}-${Date.now()}`;
 
     if (passed) {
       const proof: Proof = {
-        id: `proof-chk-${skill.id}-${Date.now()}`,
+        id: proofId,
         type: "checkpoint",
         title: `${skill.name} Checkpoint (${totalScore}%)`,
         description: `Passed 5-question ${skill.name} checkpoint (${mcqCorrect}/${mcqs.length} MCQs + short explain-backs).`,
@@ -325,6 +300,15 @@ export default function SkillDockPage() {
         detail: "Review the feedback below and retake anytime.",
       });
     }
+
+    setQuizOutcome({
+      score: totalScore,
+      passed,
+      aiChecked,
+      proofId: passed ? proofId : undefined,
+      feedback,
+    });
+    setGradingQuiz(false);
   };
 
   return (
@@ -448,7 +432,7 @@ export default function SkillDockPage() {
               <h2 className="mt-1 font-display text-xl font-bold">Prove it: 5-Question Checkpoint</h2>
             </div>
             {!questions && (
-              <PrimaryButton onClick={handleStartCheckpoint} disabled={loadingQuiz} className="min-h-[38px] text-xs">
+              <PrimaryButton onClick={() => handleStartCheckpoint(false)} disabled={loadingQuiz} className="min-h-[38px] text-xs">
                 <Sparkles className="h-3.5 w-3.5" />
                 {loadingQuiz ? "Preparing..." : "Start Checkpoint"}
               </PrimaryButton>
@@ -497,13 +481,27 @@ export default function SkillDockPage() {
                 </div>
               ))}
 
-              <div className="flex justify-between gap-2">
-                <SecondaryButton onClick={handleStartCheckpoint} className="min-h-[38px] text-xs">
-                  Reset
-                </SecondaryButton>
-                <PrimaryButton type="submit" disabled={gradingQuiz}>
-                  {gradingQuiz ? "Grading..." : "Submit Checkpoint"}
-                </PrimaryButton>
+              <div className="flex flex-wrap justify-between gap-2">
+                <div className="flex gap-2">
+                  <SecondaryButton onClick={() => handleStartCheckpoint(false)} className="min-h-[38px] text-xs">
+                    Reset
+                  </SecondaryButton>
+                  {health?.aiConfigured && (
+                    <SecondaryButton onClick={() => handleStartCheckpoint(true)} disabled={loadingQuiz} className="min-h-[38px] text-xs">
+                      New Questions
+                    </SecondaryButton>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  {gradingQuiz && (
+                    <SecondaryButton onClick={cancelAi} className="min-h-[38px] text-xs">
+                      Cancel
+                    </SecondaryButton>
+                  )}
+                  <PrimaryButton type="submit" disabled={gradingQuiz}>
+                    {gradingQuiz ? "Grading..." : "Submit Checkpoint"}
+                  </PrimaryButton>
+                </div>
               </div>
             </form>
           )}
@@ -531,23 +529,27 @@ export default function SkillDockPage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-3 flex gap-2 border-t border-stone/40 pt-2">
-                <input
-                  type="text"
-                  value={disputeNote}
-                  onChange={(e) => setDisputeNote(e.target.value)}
-                  placeholder="Add optional dispute note..."
-                  className="min-h-[34px] flex-1 border border-ink bg-paper px-2"
-                />
-                <SecondaryButton
-                  onClick={() =>
-                    pushToast({ tone: "info", title: "Dispute note logged locally", detail: disputeNote })
-                  }
-                  className="min-h-[34px] px-2.5 py-1 text-[11px]"
-                >
-                  Save Note
-                </SecondaryButton>
-              </div>
+              {quizOutcome.proofId && (
+                <div className="mt-3 flex gap-2 border-t border-stone/40 pt-2">
+                  <input
+                    type="text"
+                    value={disputeNote}
+                    onChange={(e) => setDisputeNote(e.target.value)}
+                    placeholder="Add optional dispute note..."
+                    className="min-h-[34px] flex-1 border border-ink bg-paper px-2"
+                  />
+                  <SecondaryButton
+                    onClick={async () => {
+                      if (!quizOutcome.proofId || !disputeNote.trim()) return;
+                      await saveProofDisputeNote(quizOutcome.proofId, disputeNote);
+                      pushToast({ tone: "success", title: "Dispute note saved to Proof Ledger", detail: disputeNote });
+                    }}
+                    className="min-h-[34px] px-2.5 py-1 text-[11px]"
+                  >
+                    Save Note
+                  </SecondaryButton>
+                </div>
+              )}
             </div>
           )}
         </FieldPanel>

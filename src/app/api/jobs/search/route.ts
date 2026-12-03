@@ -115,6 +115,46 @@ export async function GET(request: Request) {
       attributionUrl: String(j.url ?? "https://remotive.com/"),
     }));
 
+    // Optional Adzuna merge when ADZUNA_APP_ID & ADZUNA_APP_KEY are configured
+    const adzunaId = process.env.ADZUNA_APP_ID?.trim();
+    const adzunaKey = process.env.ADZUNA_APP_KEY?.trim();
+    if (adzunaId && adzunaKey) {
+      try {
+        const adzUrl = new URL("https://api.adzuna.com/v1/api/jobs/in/search/1");
+        adzUrl.searchParams.set("app_id", adzunaId);
+        adzUrl.searchParams.set("app_key", adzunaKey);
+        adzUrl.searchParams.set("results_per_page", "5");
+        if (search) adzUrl.searchParams.set("what", search);
+        const adzRes = await fetch(adzUrl.toString(), {
+          headers: { Accept: "application/json" },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (adzRes.ok) {
+          const adzData = (await adzRes.json()) as { results?: Array<Record<string, unknown>> };
+          for (const a of adzData.results ?? []) {
+            const comp = a.company as Record<string, unknown> | undefined;
+            const loc = a.location as Record<string, unknown> | undefined;
+            const cat = a.category as Record<string, unknown> | undefined;
+            items.push({
+              id: `adzuna-${String(a.id ?? Math.random())}`,
+              title: String(a.title ?? "Role"),
+              company: String(comp?.display_name ?? "Company"),
+              location: String(loc?.display_name ?? "India"),
+              category: String(cat?.label ?? "Tech"),
+              jobType: String(a.contract_time ?? "full_time"),
+              publishedAt: String(a.created ?? ""),
+              source: "Adzuna",
+              sourceUrl: String(a.redirect_url ?? "https://www.adzuna.in/"),
+              attributionText: "Via Adzuna (View original listing)",
+              attributionUrl: String(a.redirect_url ?? "https://www.adzuna.in/"),
+            });
+          }
+        }
+      } catch {
+        // Skip optional Adzuna silently if upstream fails
+      }
+    }
+
     queryCache.set(cacheKey, { ts: Date.now(), items });
 
     return NextResponse.json({

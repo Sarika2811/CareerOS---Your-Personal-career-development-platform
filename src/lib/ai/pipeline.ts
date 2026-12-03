@@ -153,10 +153,13 @@ export async function invokeGeminiForTask(
     rawText = await callModel(config.primaryModel, userPrompt);
   } catch (firstErr) {
     if (isRetryableStatus(firstErr)) {
-      await new Promise((r) => setTimeout(r, 800));
+      await new Promise((r) => setTimeout(r, 1000));
       try {
         rawText = await callModel(config.primaryModel, userPrompt);
-      } catch {
+      } catch (secondErr) {
+        if (isRetryableStatus(secondErr)) {
+          await new Promise((r) => setTimeout(r, 1200));
+        }
         try {
           modelUsed = config.fallbackModel;
           rawText = await callModel(config.fallbackModel, userPrompt);
