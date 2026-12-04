@@ -97,6 +97,7 @@ export default function TasteTestRunnerPage() {
     }
 
     setSubmitting(true);
+    let aiFailureReason = "";
     if (health?.aiConfigured) {
       const res = await runAi<GradeResult>(
         "taste_test_grade",
@@ -125,6 +126,7 @@ export default function TasteTestRunnerPage() {
         });
         return;
       }
+      aiFailureReason = res.error.message;
     }
 
     // Honest deterministic self-logged path when AI is unavailable
@@ -132,8 +134,9 @@ export default function TasteTestRunnerPage() {
     await saveTasteProof(fallbackScore, "self");
     setResult({
       overallScore: fallbackScore,
-      summary:
-        "AI grading is unavailable (no GEMINI_API_KEY configured). Your submission was saved as a self-logged Taste Test signal—compare it against the rubric below.",
+      summary: aiFailureReason
+        ? `AI grading is temporarily unavailable (${aiFailureReason}). Your submission was saved as a self-logged Taste Test signal—compare it against the rubric below.`
+        : "AI grading is unavailable (no GEMINI_API_KEY configured). Your submission was saved as a self-logged Taste Test signal—compare it against the rubric below.",
       criteria: taste.rubric.map((r) => ({
         criterion: r.criterion,
         score: Math.round(r.maxScore * 0.7),

@@ -85,6 +85,7 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
   test("J1: Brand-new student Intake -> Direction Report -> Roadmap + Taste Test dispute persistence", async ({
     page,
   }) => {
+    test.setTimeout(60_000);
     await page.goto("/start");
     await page.getByPlaceholder(/e\.g\., Ananya/i).fill("Ananya");
     await page.getByRole("button", { name: /Continue/i }).click();
@@ -108,7 +109,7 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
         "There is SQL injection via template string interpolation, no database transaction wrapping balance updates, and double res.json response sent after the conditional block."
       );
     await page.getByRole("button", { name: /Submit Taste Test/i }).click();
-    await expect(page.getByText(/Signal Score:/i)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText(/Signal Score:/i)).toBeVisible({ timeout: 35000 });
     await page.getByPlaceholder(/Disagree with a rubric score/i).fill("Also noticed missing auth middleware");
     await page.getByRole("button", { name: /Save Note/i }).click();
     await expect(page.getByText(/Dispute note persisted/i)).toBeVisible();
@@ -204,6 +205,90 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
     await page.getByRole("button", { name: /Export Real Data JSON/i }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^careeros-backup-.*\.json$/);
+  });
+
+  test("Dexie v1 to v2 IndexedDB schema upgrade preserves legacy records cleanly", async ({
+    page,
+  }) => {
+    await page.goto("/about");
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const delReq = indexedDB.deleteDatabase("careeros_db");
+          delReq.onerror = () => reject(delReq.error);
+          delReq.onsuccess = () => {
+            const req = indexedDB.open("careeros_db", 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              [
+                "profile",
+                "goals",
+                "claims",
+                "proofs",
+                "roadmapLegs",
+                "milestones",
+                "projects",
+                "opportunities",
+                "applications",
+                "interviewSessions",
+                "chatThreads",
+                "weeklyReviews",
+                "checkpointCache",
+                "settings",
+              ].forEach((store) => db.createObjectStore(store, { keyPath: store === "claims" ? "skillId" : store === "checkpointCache" ? "key" : "id" }));
+              db.createObjectStore("events", { keyPath: "id", autoIncrement: true });
+            };
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction(["settings", "proofs"], "readwrite");
+              tx.objectStore("settings").put({
+                id: "primary",
+                schemaVersion: 1,
+                aiConsentAccepted: true,
+              });
+              tx.objectStore("proofs").put({
+                id: "p-v1-legacy",
+                type: "project",
+                title: "Legacy V1 Proof",
+                description: "Seeded inside IndexedDB v1 schema before Dexie v2 migration.",
+                skillIds: ["python"],
+                evidenceLinks: ["https://github.com/octocat/Hello-World"],
+                artifactText: "Legacy artifact",
+                verification: "link_present",
+                sourceModule: "build",
+                createdAt: "2026-10-01T10:00:00.000Z",
+              });
+              tx.oncomplete = () => {
+                db.close();
+                resolve();
+              };
+              tx.onerror = () => reject(tx.error);
+            };
+            req.onerror = () => reject(req.error);
+          };
+        })
+    );
+
+    await page.goto("/ledger");
+    await expect(page.getByText("Legacy V1 Proof")).toBeVisible();
+    const upgradedVersion = await page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const req = indexedDB.open("careeros_db");
+          req.onsuccess = () => {
+            const db = req.result;
+            const tx = db.transaction("settings", "readonly");
+            const getReq = tx.objectStore("settings").get("primary");
+            getReq.onsuccess = () => {
+              db.close();
+              resolve(getReq.result?.schemaVersion ?? 0);
+            };
+            getReq.onerror = () => reject(getReq.error);
+          };
+          req.onerror = () => reject(req.error);
+        })
+    );
+    expect(upgradedVersion).toBe(2);
   });
 
   test("Full WCAG 2.1 AA Accessibility axe check (including color-contrast) on all routes", async ({

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { useCareerOSState, useHealthStatus, useOnlineStatus } from "@/lib/hooks/useAppState";
+import { useDialogFocusTrap } from "@/lib/hooks/useDialogFocusTrap";
 import { deleteAllData, getOrUpdateSettings } from "@/lib/db/repositories/careerosRepo";
 import { NavigatorDock } from "@/components/layout/NavigatorDock";
 import { SecondaryButton, useToast } from "@/components/ui/FieldAtlas";
@@ -45,15 +46,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const online = useOnlineStatus();
   const { pushToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
+  const closeMore = useCallback(() => setMoreOpen(false), []);
 
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [moreOpen]);
+  useDialogFocusTrap(moreOpen, closeMore, mobileDrawerRef);
 
   const isSample = Boolean(state.settings?.sampleModeActive || state.profile?.isSample);
   const showConsentBanner =
@@ -283,6 +279,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile "More" Drawer */}
       {moreOpen && (
         <div
+          ref={mobileDrawerRef}
           role="dialog"
           aria-modal="true"
           aria-label="All CareerOS modules"

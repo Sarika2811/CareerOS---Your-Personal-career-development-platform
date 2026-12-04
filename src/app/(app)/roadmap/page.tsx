@@ -1,19 +1,19 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, CheckCircle2, Flag, List, Map as MapIcon, RefreshCw, Sparkles, X } from "lucide-react";
+import { AlertTriangle, Flag, List, Map as MapIcon, RefreshCw, Sparkles, X } from "lucide-react";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
 import { useCancellableAi } from "@/lib/hooks/useContextPack";
 import { generateRoadmap, diffRoadmap, type RoadmapDiff } from "@/lib/engines/scheduler";
 import {
-  completeMilestoneWithProof,
   replaceRoadmap,
   saveProfileAndClaims,
   updateMilestonesWording,
 } from "@/lib/db/repositories/careerosRepo";
 import { getSkillName } from "@/lib/data/catalog";
-import type { ProofType, RoadmapMilestone } from "@/lib/types/domain";
+import type { RoadmapMilestone } from "@/lib/types/domain";
+import { MilestoneProofDialog } from "@/components/roadmap/MilestoneProofDialog";
 import {
   FieldPanel,
   MonoLabel,
@@ -34,21 +34,6 @@ export default function RoadmapPage() {
   const [selectedMs, setSelectedMs] = useState<RoadmapMilestone | null>(null);
   const [replanDiff, setReplanDiff] = useState<RoadmapDiff | null>(null);
   const [enriching, setEnriching] = useState(false);
-
-  useEffect(() => {
-    if (!selectedMs) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setSelectedMs(null);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [selectedMs]);
-
-  // Proof attachment form inside Milestone Drawer
-  const [proofTitle, setProofTitle] = useState("");
-  const [proofNotes, setProofNotes] = useState("");
-  const [proofLink, setProofLink] = useState("");
-  const [attachExistingId, setAttachExistingId] = useState("");
 
   const blueprint = state.activeBlueprint;
   const constraints = state.profile?.constraints;
@@ -106,51 +91,6 @@ export default function RoadmapPage() {
     await replaceRoadmap(gen.legs, gen.milestones);
     setReplanDiff(diff);
     pushToast({ tone: "success", title: "Roadmap replanned", detail: diff.summary });
-  };
-
-  const handleMarkDone = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedMs) return;
-
-    if (attachExistingId) {
-      const existing = state.proofs.find((p) => p.id === attachExistingId);
-      if (!existing) return;
-      await completeMilestoneWithProof(selectedMs.id, existing);
-      setSelectedMs(null);
-      setAttachExistingId("");
-      pushToast({ tone: "success", title: "Milestone completed with existing proof" });
-      return;
-    }
-
-    const words = proofNotes.trim().split(/\s+/).filter(Boolean).length;
-    if (!proofTitle.trim() || (words < 20 && !proofLink.trim())) {
-      pushToast({
-        tone: "error",
-        title: "Proof required to complete milestone",
-        detail: "Attach an existing proof OR provide a title plus a 20+ word reflection / evidence link.",
-      });
-      return;
-    }
-
-    const pType: ProofType = proofLink.trim() ? "project" : selectedMs.requiredProofType || "lesson";
-    await completeMilestoneWithProof(selectedMs.id, {
-      id: `proof-ms-${Date.now()}`,
-      type: pType,
-      title: proofTitle.trim(),
-      description: `Completed milestone: ${selectedMs.title}`,
-      skillIds: selectedMs.skillIds,
-      evidenceLinks: proofLink.trim() ? [proofLink.trim()] : [],
-      artifactText: proofNotes.trim(),
-      verification: proofLink.trim() ? "link_present" : "self",
-      sourceModule: "roadmap",
-      createdAt: new Date().toISOString(),
-    });
-
-    setProofTitle("");
-    setProofNotes("");
-    setProofLink("");
-    setSelectedMs(null);
-    pushToast({ tone: "success", title: "Milestone marked done & proof stamped" });
   };
 
   const handleEnrichWording = async () => {
@@ -391,10 +331,7 @@ export default function RoadmapPage() {
                           </div>
 
                           <SecondaryButton
-                            onClick={() => {
-                              setSelectedMs(ms);
-                              setProofTitle(ms.title);
-                            }}
+                            onClick={() => setSelectedMs(ms)}
                             className="min-h-[38px] px-3 py-1 text-xs"
                           >
                             {ms.status === "done" ? "View Proof" : "Attach Proof / Complete"}
@@ -435,10 +372,7 @@ export default function RoadmapPage() {
                   <td className="p-3">
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedMs(ms);
-                        setProofTitle(ms.title);
-                      }}
+                      onClick={() => setSelectedMs(ms)}
                       className="font-mono text-xs font-semibold text-vermilion underline"
                     >
                       {ms.status === "done" ? "Inspect" : "Complete"}
@@ -453,95 +387,11 @@ export default function RoadmapPage() {
 
       {/* Milestone Completion & Proof Drawer */}
       {selectedMs && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Milestone Proof Drawer"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-        >
-          <FieldPanel className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 shadow-hard">
-            <div className="flex items-start justify-between gap-2 border-b border-ink pb-3">
-              <div>
-                <MonoLabel>Milestone Gate</MonoLabel>
-                <h2 className="font-display text-xl font-bold">{selectedMs.title}</h2>
-              </div>
-              <button type="button" onClick={() => setSelectedMs(null)} aria-label="Close drawer">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <p className="mt-3 text-sm text-ink-soft">{selectedMs.acceptanceCriteria}</p>
-
-            {selectedMs.status === "done" ? (
-              <div className="mt-4 border border-moss bg-paper-deep p-3 text-sm text-moss">
-                <CheckCircle2 className="mr-1.5 inline h-4 w-4" />
-                Completed with proof ID: <span className="font-mono">{selectedMs.proofId}</span>
-              </div>
-            ) : (
-              <form onSubmit={handleMarkDone} className="mt-4 space-y-3">
-                <div className="border border-ochre bg-paper-deep p-2.5 text-xs text-ink">
-                  Hard rule: You cannot mark a milestone done without attaching an existing proof or recording new evidence below.
-                </div>
-
-                {state.proofs.length > 0 && (
-                  <label className="block text-xs">
-                    <span className="font-semibold">Option A: Attach an existing proof from Ledger</span>
-                    <select
-                      value={attachExistingId}
-                      onChange={(e) => setAttachExistingId(e.target.value)}
-                      className="mt-1 min-h-[40px] w-full border border-ink bg-paper px-2.5"
-                    >
-                      <option value="">-- Or record a new proof below --</option>
-                      {state.proofs.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          [{p.type}] {p.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-
-                {!attachExistingId && (
-                  <>
-                    <label className="block text-xs">
-                      <span className="font-semibold">Option B: Record new proof title *</span>
-                      <input
-                        type="text"
-                        value={proofTitle}
-                        onChange={(e) => setProofTitle(e.target.value)}
-                        className="mt-1 min-h-[40px] w-full border border-ink bg-paper px-2.5"
-                      />
-                    </label>
-                    <label className="block text-xs">
-                      <span className="font-semibold">Evidence link (GitHub / live URL, optional if 20+ word note)</span>
-                      <input
-                        type="url"
-                        value={proofLink}
-                        onChange={(e) => setProofLink(e.target.value)}
-                        placeholder="https://github.com/..."
-                        className="mt-1 min-h-[40px] w-full border border-ink bg-paper px-2.5"
-                      />
-                    </label>
-                    <label className="block text-xs">
-                      <span className="font-semibold">What did you build or learn? (20+ words for L1)</span>
-                      <textarea
-                        rows={4}
-                        value={proofNotes}
-                        onChange={(e) => setProofNotes(e.target.value)}
-                        className="mt-1 w-full border border-ink bg-paper p-2.5"
-                      />
-                    </label>
-                  </>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <SecondaryButton onClick={() => setSelectedMs(null)}>Cancel</SecondaryButton>
-                  <PrimaryButton type="submit">Attach Proof &amp; Mark Done</PrimaryButton>
-                </div>
-              </form>
-            )}
-          </FieldPanel>
-        </div>
+        <MilestoneProofDialog
+          milestone={selectedMs}
+          proofs={state.proofs}
+          onClose={() => setSelectedMs(null)}
+        />
       )}
     </div>
   );

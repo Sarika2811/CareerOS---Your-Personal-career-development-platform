@@ -1,16 +1,17 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Bookmark, CheckCircle2, ExternalLink, Flag, Plus, Radar, X } from "lucide-react";
+import { Bookmark, Flag, Radar } from "lucide-react";
 import { CURATED_OPPORTUNITIES, getSkillName } from "@/lib/data/catalog";
 import { computeOpportunityFit } from "@/lib/engines/opportunities";
 import { useCareerOSState } from "@/lib/hooks/useAppState";
 import {
-  addProof,
   addSingleMilestone,
   saveOpportunity,
 } from "@/lib/db/repositories/careerosRepo";
 import type { OpportunityRecord } from "@/lib/types/domain";
+import { OpportunityDetailDialog } from "@/components/opportunities/OpportunityDetailDialog";
+import { AddOpportunityForm } from "@/components/opportunities/AddOpportunityForm";
 import {
   FieldPanel,
   MonoLabel,
@@ -28,19 +29,6 @@ export default function OpportunitiesPage() {
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [selectedOpp, setSelectedOpp] = useState<OpportunityRecord | null>(null);
-
-  // Outcome logger
-  const [outcomeNote, setOutcomeNote] = useState("");
-  const [outcomeLink, setOutcomeLink] = useState("");
-
-  // Add user opportunity form
-  const [newTitle, setNewTitle] = useState("");
-  const [newOrganizer, setNewOrganizer] = useState("");
-  const [newUrl, setNewUrl] = useState("");
-  const [newDeadline, setNewDeadline] = useState("");
-  const [newCategory, setNewCategory] = useState<OpportunityRecord["category"]>("hackathon");
-  const [newEstHours, setNewEstHours] = useState(24);
-  const [newSkillsText, setNewSkillsText] = useState("git, react");
 
   const mergedAndRanked = useMemo(() => {
     const dbById = new Map(state.opportunities.map((o) => [o.id, o]));
@@ -132,71 +120,6 @@ export default function OpportunitiesPage() {
     pushToast({ tone: "success", title: "Added to Roadmap & Watchlist", detail: opp.title });
   };
 
-  const handleLogOutcome = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedOpp || !outcomeNote.trim()) return;
-
-    const proofId = `proof-opp-${Date.now()}`;
-    await addProof({
-      id: proofId,
-      type: selectedOpp.category === "opensource" ? "contribution" : "competition",
-      title: `${selectedOpp.title} Outcome`,
-      description: outcomeNote.trim(),
-      skillIds: selectedOpp.skillIds.slice(0, 3),
-      evidenceLinks: outcomeLink.trim() ? [outcomeLink.trim()] : [selectedOpp.url],
-      artifactText: outcomeNote.trim(),
-      verification: outcomeLink.trim() ? "link_present" : "self",
-      sourceModule: "opportunities",
-      createdAt: new Date().toISOString(),
-    });
-    await saveOpportunity({
-      ...selectedOpp,
-      status: "completed",
-      outcomeNote: outcomeNote.trim(),
-      proofId,
-    });
-    setOutcomeNote("");
-    setOutcomeLink("");
-    setSelectedOpp(null);
-    pushToast({
-      tone: "success",
-      title: "Outcome logged as Proof!",
-      detail: "Now visible in Ledger and Resume Studio.",
-    });
-  };
-
-  const handleCreateUserOpportunity = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newUrl.trim()) return;
-    const skillIds = newSkillsText
-      .split(",")
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-
-    const record: OpportunityRecord = {
-      id: `opp-user-${Date.now()}`,
-      source: "user",
-      title: newTitle.trim(),
-      organizer: newOrganizer.trim() || "Self-added",
-      category: newCategory,
-      url: newUrl.trim(),
-      typicalWindow: newDeadline ? `Deadline ${newDeadline}` : "User-tracked",
-      deadline: newDeadline || undefined,
-      eligibility: "Verify on official page",
-      skillIds: skillIds.length > 0 ? skillIds : ["git"],
-      estHours: newEstHours,
-      cost: "free",
-      status: "watchlist",
-    };
-    await saveOpportunity(record);
-    setNewTitle("");
-    setNewOrganizer("");
-    setNewUrl("");
-    setNewDeadline("");
-    setTab("watchlist");
-    pushToast({ tone: "success", title: "Opportunity added to Watchlist" });
-  };
-
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-ink pb-4">
@@ -233,91 +156,7 @@ export default function OpportunitiesPage() {
       </div>
 
       {tab === "add" ? (
-        <FieldPanel className="max-w-2xl p-5">
-          <MonoLabel>Add Custom Opportunity</MonoLabel>
-          <form onSubmit={handleCreateUserOpportunity} className="mt-3 space-y-3 text-sm">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="text-xs font-semibold">Title *</span>
-                <input
-                  type="text"
-                  required
-                  value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="e.g., Campus DevFest Hackathon"
-                  className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-semibold">Organizer</span>
-                <input
-                  type="text"
-                  value={newOrganizer}
-                  onChange={(e) => setNewOrganizer(e.target.value)}
-                  placeholder="GDG / IEEE / Company"
-                  className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-semibold">Official URL *</span>
-                <input
-                  type="url"
-                  required
-                  value={newUrl}
-                  onChange={(e) => setNewUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-semibold">Deadline (optional)</span>
-                <input
-                  type="date"
-                  value={newDeadline}
-                  onChange={(e) => setNewDeadline(e.target.value)}
-                  className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-                />
-              </label>
-              <label className="block">
-                <span className="text-xs font-semibold">Category</span>
-                <select
-                  value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value as OpportunityRecord["category"])}
-                  className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-                >
-                  <option value="hackathon">Hackathon</option>
-                  <option value="competition">Competition</option>
-                  <option value="opensource">Open Source</option>
-                  <option value="scholarship">Scholarship</option>
-                  <option value="workshop">Workshop</option>
-                </select>
-              </label>
-              <label className="block">
-                <span className="text-xs font-semibold">Estimated Hours</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={200}
-                  value={newEstHours}
-                  onChange={(e) => setNewEstHours(Number(e.target.value))}
-                  className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-                />
-              </label>
-            </div>
-            <label className="block">
-              <span className="text-xs font-semibold">Related skill IDs (comma-separated)</span>
-              <input
-                type="text"
-                value={newSkillsText}
-                onChange={(e) => setNewSkillsText(e.target.value)}
-                className="mt-1 min-h-[42px] w-full border border-ink bg-paper px-3"
-              />
-            </label>
-            <PrimaryButton type="submit">
-              <Plus className="h-4 w-4" /> Save to Watchlist
-            </PrimaryButton>
-          </form>
-        </FieldPanel>
+        <AddOpportunityForm onAdded={() => setTab("watchlist")} />
       ) : (
         <>
           {/* Filters */}
@@ -447,74 +286,10 @@ export default function OpportunitiesPage() {
 
       {/* Detail + Log Outcome Drawer */}
       {selectedOpp && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Opportunity Details"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4"
-        >
-          <FieldPanel className="max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 shadow-hard">
-            <div className="flex items-start justify-between gap-2 border-b border-ink pb-3">
-              <div>
-                <MonoLabel>{selectedOpp.organizer} · {selectedOpp.category}</MonoLabel>
-                <h2 className="font-display text-xl font-bold">{selectedOpp.title}</h2>
-              </div>
-              <button type="button" onClick={() => setSelectedOpp(null)} aria-label="Close">
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="mt-3 space-y-2 text-xs text-ink-soft">
-              <p><strong>Window:</strong> {selectedOpp.typicalWindow}</p>
-              <p><strong>Eligibility:</strong> {selectedOpp.eligibility}</p>
-              <p><strong>Estimated Effort:</strong> ~{selectedOpp.estHours}h ({selectedOpp.cost})</p>
-              <a
-                href={selectedOpp.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-mono font-semibold text-vermilion underline"
-              >
-                Open Official Page <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-
-            {selectedOpp.status === "completed" ? (
-              <div className="mt-4 border border-moss bg-paper-deep p-3 text-xs text-moss">
-                <CheckCircle2 className="mr-1 inline h-4 w-4" />
-                Outcome logged: {selectedOpp.outcomeNote}
-              </div>
-            ) : (
-              <form onSubmit={handleLogOutcome} className="mt-4 space-y-3 border-t border-stone/40 pt-3">
-                <MonoLabel>After Participation · Log Outcome as Proof</MonoLabel>
-                <label className="block text-xs">
-                  <span className="font-semibold">What did you build, submit, or contribute? *</span>
-                  <textarea
-                    required
-                    rows={3}
-                    value={outcomeNote}
-                    onChange={(e) => setOutcomeNote(e.target.value)}
-                    placeholder="e.g., Built a campus transit tracker prototype in 36h; merged 2 docs PRs..."
-                    className="mt-1 w-full border border-ink bg-paper p-2.5"
-                  />
-                </label>
-                <label className="block text-xs">
-                  <span className="font-semibold">Submission / PR / Certificate Link (optional)</span>
-                  <input
-                    type="url"
-                    value={outcomeLink}
-                    onChange={(e) => setOutcomeLink(e.target.value)}
-                    placeholder="https://github.com/..."
-                    className="mt-1 min-h-[40px] w-full border border-ink bg-paper px-2.5"
-                  />
-                </label>
-                <div className="flex justify-end gap-2">
-                  <SecondaryButton onClick={() => setSelectedOpp(null)}>Close</SecondaryButton>
-                  <PrimaryButton type="submit">Log Outcome Proof</PrimaryButton>
-                </div>
-              </form>
-            )}
-          </FieldPanel>
-        </div>
+        <OpportunityDetailDialog
+          opportunity={selectedOpp}
+          onClose={() => setSelectedOpp(null)}
+        />
       )}
     </div>
   );

@@ -20,6 +20,10 @@ import {
 } from "@/lib/engines/identityExport";
 import { downloadTextFile } from "@/lib/utils/download";
 import {
+  LinkedinKitTab,
+  PortfolioExportTab,
+} from "@/components/identity/LinkedinAndPortfolioTabs";
+import {
   FieldPanel,
   MonoLabel,
   PageSkeleton,
@@ -477,81 +481,20 @@ export default function IdentityPage() {
 
       {/* TAB 2: LinkedIn Kit */}
       {tab === "linkedin" && (
-        <FieldPanel className="space-y-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone/40 pb-3">
-            <div>
-              <MonoLabel>LinkedIn Kit (Manual Copy · No LinkedIn Integration)</MonoLabel>
-              <h2 className="font-display text-xl font-bold">Profile Text from Verified Proofs</h2>
-            </div>
-            <div className="flex gap-2">
-              <PrimaryButton onClick={handleGenerateLinkedin} disabled={generatingLinkedin}>
-                <Sparkles className="h-4 w-4" />
-                {generatingLinkedin ? "Drafting..." : "Draft LinkedIn Kit"}
-              </PrimaryButton>
-              {generatingLinkedin && (
-                <SecondaryButton onClick={cancelAi} className="text-xs">
-                  Cancel
-                </SecondaryButton>
-              )}
-            </div>
-          </div>
-
-          {linkedinDraft && (
-            <div className="space-y-4 text-sm">
-              <div>
-                <MonoLabel>3 Honest Headline Options</MonoLabel>
-                <ul className="mt-2 space-y-1.5">
-                  {linkedinDraft.headlines.map((h, i) => (
-                    <li key={i} className="border border-ink bg-paper-deep p-2.5">
-                      {h}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <MonoLabel>About Section</MonoLabel>
-                <p className="mt-1.5 border border-ink bg-paper p-3 leading-relaxed">
-                  {linkedinDraft.about}
-                </p>
-              </div>
-              <div>
-                <MonoLabel>Deterministic Profile Checklist</MonoLabel>
-                <ul className="mt-1.5 list-disc pl-5 text-xs text-ink-soft">
-                  <li>Headline mentions target role without inflated titles.</li>
-                  <li>Featured section links to at least 1 public GitHub repo or live artifact.</li>
-                  <li>Skills section lists only L1+ verified skills first.</li>
-                </ul>
-              </div>
-            </div>
-          )}
-        </FieldPanel>
+        <LinkedinKitTab
+          linkedinDraft={linkedinDraft}
+          generating={generatingLinkedin}
+          onGenerate={handleGenerateLinkedin}
+          onCancel={cancelAi}
+        />
       )}
 
       {/* TAB 3: Portfolio */}
       {tab === "portfolio" && (
-        <FieldPanel className="space-y-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone/40 pb-3">
-            <div>
-              <MonoLabel>Proof Page Portfolio (P1)</MonoLabel>
-              <h2 className="font-display text-xl font-bold">Standalone Proof Portfolio</h2>
-            </div>
-            <PrimaryButton onClick={handleExportPortfolioHtml}>
-              <Download className="h-4 w-4" /> Export Standalone HTML
-            </PrimaryButton>
-          </div>
-          <p className="text-xs text-ink-soft">
-            Exports a self-contained, escaped single-file HTML portfolio containing your verified skills and selected project proofs.
-          </p>
-          <div className="grid gap-3 md:grid-cols-2">
-            {eligibleProofs.map((p) => (
-              <div key={p.id} className="border border-ink bg-paper-deep p-3.5 text-sm">
-                <MonoLabel>{p.type} · {p.createdAt.slice(0, 10)}</MonoLabel>
-                <p className="mt-1 font-bold">{p.title}</p>
-                <p className="mt-1 text-xs text-ink-soft">{p.description}</p>
-              </div>
-            ))}
-          </div>
-        </FieldPanel>
+        <PortfolioExportTab
+          eligibleProofs={eligibleProofs}
+          onExportHtml={handleExportPortfolioHtml}
+        />
       )}
     </div>
   );
