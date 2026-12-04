@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -46,6 +46,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { pushToast } = useToast();
   const [moreOpen, setMoreOpen] = useState(false);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moreOpen]);
+
   const isSample = Boolean(state.settings?.sampleModeActive || state.profile?.isSample);
   const showConsentBanner =
     state.hydrated && state.settings && !state.settings.aiConsentAccepted;
@@ -67,6 +76,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:border-2 focus:border-ink focus:bg-paper focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-ink"
+      >
+        Skip to main content
+      </a>
       {/* Top Field Atlas header */}
       <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between border-b border-ink bg-paper px-4">
         <div className="flex items-center gap-3">
@@ -184,6 +199,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <li key={item.href}>
                     <Link
                       href={item.href}
+                      aria-current={active ? "page" : undefined}
                       className={`flex min-h-[44px] items-start gap-2.5 border px-2.5 py-2 transition-colors ${
                         active
                           ? "border-ink bg-paper-deep font-semibold text-ink shadow-hard-sm"
@@ -243,6 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               key={tab.href}
               href={tab.href}
+              aria-current={active ? "page" : undefined}
               className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] ${
                 active ? "bg-paper-deep font-semibold text-vermilion" : "text-ink-soft"
               }`}
@@ -267,12 +284,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {moreOpen && (
         <div
           role="dialog"
+          aria-modal="true"
           aria-label="All CareerOS modules"
           className="no-print fixed inset-x-0 bottom-14 z-30 max-h-[75vh] overflow-y-auto border-t-2 border-ink bg-paper p-4 md:hidden"
         >
           <div className="mb-2 flex items-center justify-between">
             <span className="font-mono text-xs uppercase text-ink-soft">All 8 Modules &amp; Tools</span>
-            <button type="button" onClick={() => setMoreOpen(false)} className="p-1 text-ink">
+            <button
+              type="button"
+              onClick={() => setMoreOpen(false)}
+              aria-label="Close all modules drawer"
+              className="p-1 text-ink"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>

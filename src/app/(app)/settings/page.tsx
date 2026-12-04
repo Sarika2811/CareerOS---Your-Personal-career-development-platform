@@ -8,6 +8,7 @@ import {
   importAllData,
 } from "@/lib/db/repositories/careerosRepo";
 import { useCareerOSState } from "@/lib/hooks/useAppState";
+import { downloadTextFile } from "@/lib/utils/download";
 import {
   ErrorBanner,
   FieldPanel,
@@ -28,13 +29,11 @@ export default function SettingsPrivacyPage() {
 
   const handleExport = async (includeSample: boolean) => {
     const bundle = await exportAllData(undefined, includeSample);
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `careeros-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadTextFile(
+      `careeros-backup-${new Date().toISOString().slice(0, 10)}.json`,
+      JSON.stringify(bundle, null, 2),
+      "application/json"
+    );
     pushToast({ tone: "success", title: "Exported CareerOS JSON backup" });
   };
 

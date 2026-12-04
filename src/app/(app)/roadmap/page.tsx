@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2, Flag, List, Map as MapIcon, RefreshCw, Sparkles, X } from "lucide-react";
 import { useCareerOSState, useHealthStatus } from "@/lib/hooks/useAppState";
@@ -34,6 +34,15 @@ export default function RoadmapPage() {
   const [selectedMs, setSelectedMs] = useState<RoadmapMilestone | null>(null);
   const [replanDiff, setReplanDiff] = useState<RoadmapDiff | null>(null);
   const [enriching, setEnriching] = useState(false);
+
+  useEffect(() => {
+    if (!selectedMs) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedMs(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedMs]);
 
   // Proof attachment form inside Milestone Drawer
   const [proofTitle, setProofTitle] = useState("");

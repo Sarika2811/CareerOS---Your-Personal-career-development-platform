@@ -16,6 +16,10 @@ import {
   saveOpportunity,
 } from "@/lib/db/repositories/careerosRepo";
 import { generateRoadmap } from "@/lib/engines/scheduler";
+import {
+  buildDeterministicAgentReply,
+  isDeterministicSlashCommand,
+} from "@/lib/engines/agentActions";
 import { getBlueprint, getSkillName } from "@/lib/data/catalog";
 import type { AgentActionProposal, ChatMessage } from "@/lib/types/domain";
 import { MonoLabel, PrimaryButton, SecondaryButton, useToast } from "@/components/ui/FieldAtlas";
@@ -178,100 +182,19 @@ export function NavigatorPanel({
     }
   };
 
-  const buildDeterministicReply = (text: string): ChatMessage => {
-    const trimmed = text.trim();
-    const nm = state.nextMove.top;
-    if (trimmed === "/why" || trimmed.toLowerCase().includes("should i do")) {
-      if (!nm) {
-        return {
-          id: `m-${Date.now()}-a`,
-          role: "assistant",
-          content:
-            "You have not set a career goal yet. Start in **Discover** or click **Try with a sample student** so I can compute your Next Move.",
-          because: [],
-          ts: new Date().toISOString(),
-        };
-      }
-      return {
-        id: `m-${Date.now()}-a`,
-        role: "assistant",
-        content: `**Deterministic Next Move:** ${nm.title}\n\nPriority score **${nm.priority}** (weight ${nm.factors.skillWeight}, urgency ${nm.factors.urgency}x, effort ${nm.effortHours}h). ${nm.summary}`,
-        because: filterValidBecauseIds(nm.becauseIds, validIds),
-        actions: [
-          {
-            id: `act-${Date.now()}`,
-            type: "add_milestone",
-            title: `Focus sprint: ${nm.title}`,
-            rationale: `Locks ${nm.title} as an active milestone on your roadmap.`,
-            because: filterValidBecauseIds(nm.becauseIds, validIds),
-            payload: { title: nm.title, skillIds: nm.becauseIds.filter((x) => state.skillStates[x] || x.includes("-")), estHours: Math.min(8, nm.effortHours) },
-          },
-        ],
-        ts: new Date().toISOString(),
-      };
-    }
-
-    if (trimmed === "/review-week") {
-      return {
-        id: `m-${Date.now()}-a`,
-        role: "assistant",
-        content: `You currently have **${state.proofs.length} proof(s)** recorded and **${state.coverage?.percentage ?? 0}% Proof Coverage** for ${state.activeBlueprint?.name ?? "your target role"}. Visit the full AI Career Agent page to log this week's blockers and rebalance.`,
-        because: state.proofs.slice(0, 3).map((p) => p.id),
-        ts: new Date().toISOString(),
-      };
-    }
-
-    if (trimmed === "/replan") {
-      const doneCount = state.milestones.filter((m) => m.status === "done").length;
-      const openHours = state.milestones
-        .filter((m) => m.status !== "done")
-        .reduce((acc, m) => acc + m.estHours, 0);
-      const weeklyHours = state.profile?.constraints.hoursPerWeek ?? 8;
-      const estWeeks = Math.ceil(openHours / Math.max(1, weeklyHours));
-      return {
-        id: `m-${Date.now()}-a`,
-        role: "assistant",
-        content: `You have **${doneCount}/${state.milestones.length}** milestones completed and **${openHours}h** remaining across active work. At **${weeklyHours}h/week**, you need roughly **${estWeeks} week(s)**. Open **Roadmap** to toggle Reality Check and rebalance into smaller sessions.`,
-        because: state.milestones.filter((m) => m.status !== "done").slice(0, 3).map((m) => m.id),
-        actions: nm
-          ? [
-              {
-                id: `act-${Date.now()}-replan`,
-                type: "replan",
-                title: "Rebalance roadmap to current hours/week",
-                rationale: `Recalculates open milestones around ${weeklyHours}h/week.`,
-                because: filterValidBecauseIds(nm.becauseIds, validIds),
-                payload: {},
-              },
-            ]
-          : undefined,
-        ts: new Date().toISOString(),
-      };
-    }
-
-    if (trimmed === "/pivot") {
-      const backupBp = state.backupGoal ? getBlueprint(state.backupGoal.roleId) : undefined;
-      return {
-        id: `m-${Date.now()}-a`,
-        role: "assistant",
-        content: backupBp
-          ? `Your backup goal is **${backupBp.name}**. Open **Discover → Direction Report** to see exact Pivot Cost transfer percentages without losing your existing proofs.`
-          : "Open **Discover → Direction Report** to inspect Pivot Cost and see how much existing proof transfers to any other role.",
-        because: state.proofs.slice(0, 2).map((p) => p.id),
-        ts: new Date().toISOString(),
-      };
-    }
-
-    return {
-      id: `m-${Date.now()}-a`,
-      role: "assistant",
-      content: nm
-        ? `AI chat is currently offline or missing \`GEMINI_API_KEY\`, so here is your deterministic guidance from the Proof Ledger: **${nm.title}** (${nm.effortHours}h est., priority ${nm.priority}).`
-        : "AI chat is currently unavailable without `GEMINI_API_KEY`, and your ledger has no active goal yet. Complete Intake in **Discover** to generate a deterministic plan.",
-      because: nm ? filterValidBecauseIds(nm.becauseIds, validIds) : [],
-      ts: new Date().toISOString(),
-    };
-  };
+  const buildDeterministicReply = (text: string): ChatMessage =>
+    buildDeterministicAgentReply(text, {
+      nextMoveTop: state.nextMove.top,
+      proofs: state.proofs,
+      milestones: state.milestones,
+      profile: state.profile,
+      activeBlueprint: state.activeBlueprint,
+      backupGoal: state.backupGoal,
+      coveragePercentage: state.coverage?.percentage ?? 0,
+      skillStates: state.skillStates,
+      validIds,
+      getBlueprintName: (roleId) => getBlueprint(roleId)?.name,
+    });
 
   const sendMessage = async (overrideText?: string) => {
     const text = (overrideText ?? input).trim();
@@ -297,8 +220,7 @@ export function NavigatorPanel({
     if (!overrideText) setInput("");
 
     // Explicit deterministic slash commands answer from live ledger math; free-form queries go to Gemini AI.
-    const isDeterministicSlash = ["/why", "/replan", "/pivot", "/review-week"].includes(text);
-    if (isDeterministicSlash || !online || (health && !health.aiConfigured)) {
+    if (isDeterministicSlashCommand(text) || !online || (health && !health.aiConfigured)) {
       const fallback = buildDeterministicReply(text);
       await persistMessages([...nextHistory, fallback]);
       return;
@@ -573,6 +495,18 @@ export function NavigatorDock() {
     return () => window.removeEventListener("careeros:open-agent", handler);
   }, []);
 
+  useEffect(() => {
+    if (!desktopOpen && !mobileSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setDesktopOpen(false);
+        setMobileSheetOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [desktopOpen, mobileSheetOpen]);
+
   // On /agent itself, the full-page Navigator is already rendered
   if (pathname === "/agent") return null;
 
@@ -603,7 +537,12 @@ export function NavigatorDock() {
       {/* Mobile bottom sheet drawer (triggered from top bar Agent button to avoid covering content) */}
       <div className="no-print md:hidden">
         {mobileSheetOpen && (
-          <div className="fixed inset-x-0 bottom-14 top-14 z-40 flex flex-col border-t-2 border-ink bg-paper">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="AI Career Navigator sheet"
+            className="fixed inset-x-0 bottom-14 top-14 z-40 flex flex-col border-t-2 border-ink bg-paper"
+          >
             <div className="flex items-center justify-between border-b border-stone/40 bg-paper-deep px-3 py-1.5">
               <span className="font-mono text-[11px] uppercase text-ink-soft">Navigator Sheet</span>
               <button

@@ -78,6 +78,12 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <a
+        href="#marketing-main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:border-2 focus:border-ink focus:bg-paper focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-ink"
+      >
+        Skip to main content
+      </a>
       {/* Top Bar */}
       <header className="border-b border-ink bg-paper">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 md:px-8">
@@ -99,6 +105,7 @@ export default function LandingPage() {
       </header>
 
       {/* Hero with procedural topographic background */}
+      <main id="marketing-main">
       <section className="relative overflow-hidden border-b border-ink">
         <TopoBackground />
         <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-12 md:px-8 md:py-16">
@@ -169,6 +176,7 @@ export default function LandingPage() {
                       key={btn.step}
                       type="button"
                       onClick={() => setMiniStep(btn.step)}
+                      aria-pressed={miniStep === btn.step}
                       className={`min-h-[36px] border px-2 py-1 font-mono text-[11px] ${
                         miniStep === btn.step
                           ? "border-ink bg-vermilion font-semibold text-paper"
@@ -238,6 +246,7 @@ export default function LandingPage() {
           </div>
         </FieldPanel>
       </section>
+      </main>
     </div>
   );
 }

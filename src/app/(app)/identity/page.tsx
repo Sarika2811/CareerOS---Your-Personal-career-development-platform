@@ -11,6 +11,15 @@ import {
   getOrUpdateSettings,
 } from "@/lib/db/repositories/careerosRepo";
 import {
+  buildDeterministicLinkedinKit,
+  buildDeterministicResumeDraft,
+  buildPortfolioHtml,
+  buildResumeMarkdown,
+  type LinkedinKitDraft,
+  type ResumeComposeDraft,
+} from "@/lib/engines/identityExport";
+import { downloadTextFile } from "@/lib/utils/download";
+import {
   FieldPanel,
   MonoLabel,
   PageSkeleton,
@@ -19,32 +28,6 @@ import {
   SecondaryButton,
   useToast,
 } from "@/components/ui/FieldAtlas";
-
-interface ResumeComposeResult {
-  headline: string;
-  bullets: Array<{
-    proofId: string;
-    title: string;
-    bullet: string;
-    missingMetricQuestion?: string;
-  }>;
-}
-
-interface LinkedinKitResult {
-  headlines: string[];
-  about: string;
-  projectBullets: Array<{ title: string; bullet: string }>;
-  featuredSuggestions: string[];
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 export default function IdentityPage() {
   const state = useCareerOSState();
@@ -59,10 +42,10 @@ export default function IdentityPage() {
   const [currentlyLearningIds, setCurrentlyLearningIds] = useState<string[]>([]);
   const [selectedProofIds, setSelectedProofIds] = useState<string[] | null>(null);
   const [customMetrics, setCustomMetrics] = useState<Record<string, string>>({});
-  const [resumeDraft, setResumeDraft] = useState<ResumeComposeResult | null>(null);
+  const [resumeDraft, setResumeDraft] = useState<ResumeComposeDraft | null>(null);
   const [composing, setComposing] = useState(false);
 
-  const [linkedinDraft, setLinkedinDraft] = useState<LinkedinKitResult | null>(null);
+  const [linkedinDraft, setLinkedinDraft] = useState<LinkedinKitDraft | null>(null);
   const [generatingLinkedin, setGeneratingLinkedin] = useState(false);
 
   const activeRoleId = targetRoleId || state.primaryGoal?.roleId || "backend-developer";
@@ -135,7 +118,7 @@ export default function IdentityPage() {
 
     setComposing(true);
     if (health?.aiConfigured) {
-      const res = await runAi<ResumeComposeResult>(
+      const res = await runAi<ResumeComposeDraft>(
         "resume_compose",
         {
           targetRole: blueprint.name,
@@ -158,56 +141,35 @@ export default function IdentityPage() {
       }
     }
 
-    // Deterministic honest fallback using only recorded proof facts
-    setResumeDraft({
-      headline: `${blueprint.name} Candidate · ${state.profile?.degree ?? "Undergraduate"}`,
-      bullets: selectedProofs.map((p) => {
-        const metric = customMetrics[p.id];
-        const hasNum = /\d+/.test(p.description + p.artifactText) || Boolean(metric);
-        return {
-          proofId: p.id,
-          title: p.title,
-          bullet: `${p.description || p.title} (${p.skillIds.map(getSkillName).join(", ")})${
-            metric ? ` — ${metric}` : ""
-          }`,
-          missingMetricQuestion: hasNum
-            ? undefined
-            : "What measurable outcome, latency, score, or test count did you observe?",
-        };
-      }),
-    });
+    setResumeDraft(
+      buildDeterministicResumeDraft(
+        blueprint,
+        state.profile,
+        selectedProofs,
+        customMetrics,
+        getSkillName
+      )
+    );
     setComposing(false);
     await getOrUpdateSettings({ resumeSelectedProofIds: selectedProofs.map((p) => p.id) });
   };
 
   const handleDownloadResumeMd = () => {
-    const lines = [
-      `# ${state.profile?.name ?? "Student Name"}`,
-      `${resumeDraft?.headline ?? blueprint.name}`,
-      `${state.profile?.degree ?? ""} · ${state.profile?.year ?? ""} · ${state.profile?.constraints.location ?? ""}`,
-      ``,
-      `## Verified Skills (Evidence-Backed)`,
-      claimGuard.verifiedSkills.map((v) => `${v.name} (L${v.level})`).join(" · ") || "None verified yet",
-      ``,
-      ...(currentlyLearningIds.length > 0
-        ? [`## Currently Learning`, currentlyLearningIds.map(getSkillName).join(" · "), ``]
-        : []),
-      `## Evidence & Projects`,
-      ...(resumeDraft?.bullets ?? []).map((b) => `- **${b.title}:** ${b.bullet}`),
-    ];
-    const blob = new Blob([lines.join("\n")], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "careeros-resume.md";
-    a.click();
-    URL.revokeObjectURL(url);
+    const markdown = buildResumeMarkdown({
+      profile: state.profile,
+      blueprintName: blueprint.name,
+      resumeDraft,
+      claimGuard,
+      currentlyLearningIds,
+      resolveSkillName: getSkillName,
+    });
+    downloadTextFile("careeros-resume.md", markdown, "text/markdown");
   };
 
   const handleGenerateLinkedin = async () => {
     setGeneratingLinkedin(true);
     if (health?.aiConfigured && eligibleProofs.length > 0) {
-      const res = await runAi<LinkedinKitResult>(
+      const res = await runAi<LinkedinKitDraft>(
         "linkedin_kit",
         {
           targetRole: blueprint.name,
@@ -226,69 +188,21 @@ export default function IdentityPage() {
       }
     }
 
-    const topSkills = claimGuard.verifiedSkills.slice(0, 4).map((s) => s.name).join(" · ");
-    setLinkedinDraft({
-      headlines: [
-        `${state.profile?.year ?? "CS"} Student | Building toward ${blueprint.name}${topSkills ? ` | ${topSkills}` : ""}`,
-        `Aspiring ${blueprint.name} | ${eligibleProofs.length} Verified Project & Checkpoint Proofs`,
-        `${state.profile?.degree ?? "Undergraduate"} | Hands-on ${topSkills || blueprint.name}`,
-      ],
-      about: `I am a ${state.profile?.year ?? "undergraduate"} ${state.profile?.degree ?? "CS"} student preparing for ${blueprint.name} roles. Instead of listing unverified buzzwords, I document my progress through checkpoints and shipped projects (${eligibleProofs.map((p) => p.title).slice(0, 3).join(", ") || "building initial proofs"}).`,
-      projectBullets: eligibleProofs
-        .filter((p) => p.type === "project" || p.type === "competition")
-        .map((p) => ({ title: p.title, bullet: p.description })),
-      featuredSuggestions: eligibleProofs.slice(0, 3).map((p) => `Pin proof: ${p.title}`),
-    });
+    setLinkedinDraft(
+      buildDeterministicLinkedinKit(blueprint, state.profile, eligibleProofs, claimGuard)
+    );
     setGeneratingLinkedin(false);
   };
 
   const handleExportPortfolioHtml = () => {
-    const safeName = escapeHtml(state.profile?.name ?? "Student Proof Page");
-    const safeRole = escapeHtml(blueprint.name);
-    const skillBadges = claimGuard.verifiedSkills
-      .map((s) => `<span class="badge">${escapeHtml(s.name)} (L${s.level})</span>`)
-      .join(" ");
-    const projCards = eligibleProofs
-      .map(
-        (p) => `<article class="card">
-          <h3>${escapeHtml(p.title)}</h3>
-          <p class="meta">${escapeHtml(p.type)} · ${escapeHtml(p.createdAt.slice(0, 10))}</p>
-          <p>${escapeHtml(p.description)}</p>
-          ${p.evidenceLinks[0] ? `<p><a href="${escapeHtml(p.evidenceLinks[0])}">Evidence link</a></p>` : ""}
-        </article>`
-      )
-      .join("\n");
-
-    const html = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>${safeName} — Proof Portfolio</title>
-<style>
-  body { font-family: system-ui, sans-serif; background: #F3EDE0; color: #1D1B16; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.6; }
-  .badge { display: inline-block; border: 1px solid #1D1B16; padding: 3px 8px; margin: 3px; font-size: 12px; background: #E8DFCB; }
-  .card { border: 1px solid #1D1B16; padding: 16px; margin-bottom: 14px; background: #FFFFFF; }
-  .meta { font-size: 12px; color: #4A463C; text-transform: uppercase; }
-</style>
-</head>
-<body>
-  <h1>${safeName}</h1>
-  <p>Target Direction: <strong>${safeRole}</strong> · Proof Coverage: ${state.coverage?.percentage ?? 0}%</p>
-  <h2>Verified Skills</h2>
-  <div>${skillBadges || "No verified skills exported."}</div>
-  <h2>Proof Receipts</h2>
-  ${projCards || "<p>No non-sample proofs recorded yet.</p>"}
-</body>
-</html>`;
-
-    const blob = new Blob([html], { type: "text/html" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "careeros-portfolio.html";
-    a.click();
-    URL.revokeObjectURL(url);
+    const html = buildPortfolioHtml({
+      profile: state.profile,
+      blueprintName: blueprint.name,
+      coveragePercent: state.coverage?.percentage ?? 0,
+      claimGuard,
+      eligibleProofs,
+    });
+    downloadTextFile("careeros-portfolio.html", html, "text/html");
     pushToast({ tone: "success", title: "Exported standalone HTML portfolio" });
   };
 

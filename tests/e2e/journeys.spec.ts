@@ -190,6 +190,20 @@ test.describe("CareerOS Core Connected Journeys & Accessibility", () => {
       .fill("Should I prioritize SQL next?");
     await page.getByRole("button", { name: /Send message/i }).click();
     await expect(page.getByText(/Simulated AI unavailable/i)).toBeVisible({ timeout: 10000 });
+
+    // Verify /interview slash command navigates directly to Defend Your Proof tab
+    await page.getByRole("button", { name: "/interview" }).click();
+    await page.waitForURL("**/jobs?tab=interview");
+    await expect(page.getByText(/8-Question Grounded Mock Interview/i)).toBeVisible();
+
+    // Verify Skip to main content keyboard accessibility & /settings JSON download
+    await page.goto("/settings");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: /Skip to main content/i })).toBeFocused();
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: /Export Real Data JSON/i }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^careeros-backup-.*\.json$/);
   });
 
   test("Full WCAG 2.1 AA Accessibility axe check (including color-contrast) on all routes", async ({

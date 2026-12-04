@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test tests/unit/engines.test.ts tests/unit/ai-contract.test.ts",
+    "test": "tsx --test tests/unit/engines.test.ts tests/unit/ai-contract.test.ts tests/unit/security-and-modules.test.ts",
     "test:e2e": "playwright test",
     "test:live-ai": "node scripts/test-live-ai.mjs",
     "validate:data": "tsx scripts/validate-data.ts",
