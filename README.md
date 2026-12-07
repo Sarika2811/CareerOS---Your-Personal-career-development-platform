@@ -1,4 +1,8 @@
-# CareerOS — Your career, with receipts
+# CareerOS
+
+An intelligent career development platform.
+
+🚀 **Live Website:** https://careeros-bay.vercel.app/# CareerOS — Your career, with receipts
 
 CareerOS is an AI-powered, local-first career operating system for undergraduate students. Instead of eight disconnected tools or fake skill sliders, all eight official modules read from and write to one shared **Proof Ledger**—so every learning reflection, checkpoint, project, opportunity outcome, and mock interview compounds into measurable Proof Coverage and explainable Next Moves.
 
